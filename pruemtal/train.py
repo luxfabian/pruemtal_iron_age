@@ -31,8 +31,8 @@ class Net(nn.Module):
         self.blocks = nn.ModuleList()
         for a, b in zip(chans[:-1], chans[1:]):
             self.blocks.append(nn.Sequential(
-                nn.Conv2d(a, b, 3, padding=1, bias=False), nn.BatchNorm2d(b), nn.ReLU(inplace=True),
-                nn.Conv2d(b, b, 3, padding=1, bias=False), nn.BatchNorm2d(b), nn.ReLU(inplace=True)))
+                nn.Conv2d(a, b, 3, padding=1, bias=False), nn.GroupNorm(8, b), nn.ReLU(inplace=True),
+                nn.Conv2d(b, b, 3, padding=1, bias=False), nn.GroupNorm(8, b), nn.ReLU(inplace=True)))
         self.head = nn.Sequential(nn.Dropout(0.3), nn.Linear(2 * chans[-1], 1))
 
     def forward(self, x):
@@ -127,7 +127,7 @@ def evaluate(model, z, tr):
     return sorted(res, key=lambda d: d["rank_cnn"])
 
 
-def main(n_each=5000, epochs=12, seed=0):
+def main(n_each=5000, epochs=10, seed=0):
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
     p = Params()
@@ -138,9 +138,9 @@ def main(n_each=5000, epochs=12, seed=0):
     Xv, yv = build(z, nod, tr, 600, np.random.default_rng(seed + 99), exclude, p)
     print(f"train {X.shape} pos {y.mean():.2f}, val {Xv.shape} ({time.time() - t0:.0f}s)", flush=True)
     model = Net()
-    opt = torch.optim.AdamW(model.parameters(), 2e-3, weight_decay=1e-3)
+    opt = torch.optim.AdamW(model.parameters(), 1e-3, weight_decay=1e-3)
     steps = epochs * math.ceil(len(X) / 64)
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, 3e-3, total_steps=steps)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, 1e-3, total_steps=steps)
     for ep in range(epochs):
         model.train()
         perm = np.random.permutation(len(X))
@@ -155,7 +155,8 @@ def main(n_each=5000, epochs=12, seed=0):
         pv = predict(model, Xv)
         acc = ((pv > 0.5) == (yv > 0.5)).mean()
         fp = (pv[yv == 0] > 0.5).mean()
-        print(f"epoch {ep + 1}: loss {tl / len(X):.3f}  val acc {acc:.3f}  val FP-rate {fp:.3f} "
+        fn = (pv[yv == 1] <= 0.5).mean()
+        print(f"epoch {ep + 1}: loss {tl / len(X):.3f}  val acc {acc:.3f}  val FP-rate {fp:.3f}  val miss-rate {fn:.3f} "
               f"({time.time() - t0:.0f}s)", flush=True)
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     torch.save(model.state_dict(), MODEL_DIR / "ringnet.pt")

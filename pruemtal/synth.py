@@ -62,7 +62,6 @@ def ring_wall(shape_px, rng, center_px=None):
         g = rng.uniform(-math.pi, math.pi); gw = rng.uniform(1.0, 2.6)
         arc = np.exp(-0.5 * (np.angle(np.exp(1j * (phi - g))) / (gw / 2)) ** 4)
         z += rng.uniform(0.4, 1.2) * arc * np.exp(-0.5 * ((d - rng.uniform(10, 16)) / sig) ** 2)
-    z += rng.normal(0, 0.03, z.shape)                 # survey noise
     return z.astype(np.float32), dict(a=a, b=b, h=h, t=t)
 
 
@@ -99,3 +98,6 @@ def positive(z, r, c, rng):
 def negative(z, r, c):
     zp = cut(z, r, c)
     return None if zp is None else channels(zp)
+
+# Note: no noise is added to synthetic walls only – any texture that differs between
+# positives and negatives is a shortcut the CNN learns instead of the wall shape.
