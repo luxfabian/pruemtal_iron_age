@@ -1,0 +1,6 @@
+# raw and derived rasters are large and reproducible
+data/
+output/
+__pycache__/
+*.pyc
+.venv/
