@@ -30,9 +30,12 @@ def render(c, path, half=200, ctx_half=800):
     ext = (-half, half, -half, half)
     ax[0].imshow(terrain.multi_hillshade(z, 1.0), cmap="gray", extent=ext)
     ax[1].imshow(terrain.local_relief(z, 15, 1.0), cmap="RdBu_r", vmin=-1, vmax=1, extent=ext)
-    r = float(c["radius_med_m"])
+    r = float(c.get("radius_med_m") or 0)
     for a in ax[:2]:
-        a.add_patch(plt.Circle((0, 0), r, fill=False, color="#ffb000", lw=1.2, ls="--"))
+        if r > 0:
+            a.add_patch(plt.Circle((0, 0), r, fill=False, color="#ffb000", lw=1.2, ls="--"))
+        else:  # window centre only
+            a.plot([0], [0], "+", color="#ffb000", ms=14, mew=1.5)
         a.plot([half - 120, half - 20], [-half + 18] * 2, color="#ffb000", lw=3)
         a.text(half - 70, -half + 26, "100 m", color="#ffb000", ha="center", va="bottom", fontsize=9)
     ax[2].imshow(terrain.multi_hillshade(zc, 4.0), cmap="gray", extent=(-ctx_half, ctx_half, -ctx_half, ctx_half))
@@ -55,20 +58,25 @@ def main(argv=None):
     ap.add_argument("--random-from", type=int, default=800)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--out", default="output/labelsheet")
+    ap.add_argument("--skip-labelled", action="store_true",
+                    help="drop rows whose 'labelled' column is set (already reviewed)")
     a = ap.parse_args(argv)
     rows = list(csv.DictReader(open(a.csv)))
+    if a.skip_labelled:
+        rows = [r for r in rows if not r.get("labelled")]
     sel = rows[:a.top]
     rng = np.random.default_rng(a.seed)
     pool = rows[a.top:a.random_from]
-    sel += [pool[i] for i in sorted(rng.choice(len(pool), a.random, replace=False))]
+    if a.random and pool:
+        sel += [pool[i] for i in sorted(rng.choice(len(pool), min(a.random, len(pool)), replace=False))]
     out = Path(a.out); (out / "img").mkdir(parents=True, exist_ok=True)
     items = []
     for i, c in enumerate(sel, 1):
         cid = f"r{c['rank']}"
         render(c, out / "img" / f"{cid}.jpg")
-        items.append({"id": cid, "rank": int(c["rank"]), "score": float(c["score"]),
+        items.append({"id": cid, "rank": int(c["rank"]), "score": float(c.get("score") or c.get("p")),
                       "lat": float(c["lat"]), "lon": float(c["lon"]), "e": float(c["e"]), "n": float(c["n"]),
-                      "radius_m": float(c["radius_med_m"]), "area_ha": float(c["area_ha"]),
+                      "radius_m": float(c.get("radius_med_m") or 0), "area_ha": float(c.get("area_ha") or 0),
                       "canopy": float(c["canopy_frac"]), "img": f"img/{cid}.jpg"})
         if i % 10 == 0:
             print(i, flush=True)
