@@ -130,18 +130,33 @@ def evaluate(model, z, tr):
 def main(n_each=5000, epochs=10, seed=0):
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
+    np.random.seed(seed)
     p = Params()
     z, nod, _, tr = load_inputs(OUT / "cache")
     t0 = time.time()
     exclude = labelled_sites()
-    X, y = build(z, nod, tr, n_each, rng, exclude, p)
-    Xv, yv = build(z, nod, tr, 600, np.random.default_rng(seed + 99), exclude, p)
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    ds = MODEL_DIR / f"dataset_{n_each}_{seed}.npz"
+    if ds.exists():                      # survive container restarts: reuse the patches
+        d = np.load(ds)
+        X, y, Xv, yv = d["X"], d["y"], d["Xv"], d["yv"]
+    else:
+        X, y = build(z, nod, tr, n_each, rng, exclude, p)
+        Xv, yv = build(z, nod, tr, 600, np.random.default_rng(seed + 99), exclude, p)
+        np.savez(ds, X=X, y=y, Xv=Xv, yv=yv)
     print(f"train {X.shape} pos {y.mean():.2f}, val {Xv.shape} ({time.time() - t0:.0f}s)", flush=True)
     model = Net()
     opt = torch.optim.AdamW(model.parameters(), 1e-3, weight_decay=1e-3)
     steps = epochs * math.ceil(len(X) / 64)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, 1e-3, total_steps=steps)
-    for ep in range(epochs):
+    ckpt = MODEL_DIR / "checkpoint.pt"
+    start = 0
+    if ckpt.exists():
+        st = torch.load(ckpt, weights_only=False)
+        model.load_state_dict(st["model"]); opt.load_state_dict(st["opt"]); sched.load_state_dict(st["sched"])
+        np.random.set_state(st["np_rng"]); start = st["epoch"]
+        print(f"resuming after epoch {start}", flush=True)
+    for ep in range(start, epochs):
         model.train()
         perm = np.random.permutation(len(X))
         tl = 0
@@ -158,7 +173,8 @@ def main(n_each=5000, epochs=10, seed=0):
         fn = (pv[yv == 1] <= 0.5).mean()
         print(f"epoch {ep + 1}: loss {tl / len(X):.3f}  val acc {acc:.3f}  val FP-rate {fp:.3f}  val miss-rate {fn:.3f} "
               f"({time.time() - t0:.0f}s)", flush=True)
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+        torch.save(dict(model=model.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(),
+                        np_rng=np.random.get_state(), epoch=ep + 1), ckpt)
     torch.save(model.state_dict(), MODEL_DIR / "ringnet.pt")
     res = evaluate(model, z, tr)
     (MODEL_DIR / "eval_labelled.json").write_text(json.dumps(res, indent=1))
