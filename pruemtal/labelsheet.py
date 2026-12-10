@@ -77,7 +77,7 @@ def main(argv=None):
         items.append({"id": cid, "rank": int(c["rank"]), "score": float(c.get("score") or c.get("p")),
                       "lat": float(c["lat"]), "lon": float(c["lon"]), "e": float(c["e"]), "n": float(c["n"]),
                       "radius_m": float(c.get("radius_med_m") or 0), "area_ha": float(c.get("area_ha") or 0),
-                      "canopy": float(c["canopy_frac"]), "img": f"img/{cid}.jpg"})
+                      "canopy": float(c["canopy_frac"]), "img": f"img/{cid}.jpg", "osm": c.get("osm", "")})
         if i % 10 == 0:
             print(i, flush=True)
     (out / "candidates.json").write_text(json.dumps(items))
