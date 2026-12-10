@@ -49,6 +49,7 @@ QUERIES = {
       nwr["historic"="mine"]({bb});
     """,
     "road": """way["highway"]({bb});""",
+    "built": """way["building"]({bb}); way["landuse"~"^(residential|industrial|commercial|retail|farmyard|cemetery|allotments|construction)$"]({bb});""",
     "railway": """way["railway"]({bb});""",
 }
 
@@ -126,11 +127,17 @@ PBF = CACHE / "rlp.osm.pbf"
 GEOJSON = CACHE / "overpass_turbo_export.geojson"
 
 
-def read_geojson(path):
-    """An overpass-turbo GeoJSON export, split into layers like the Overpass queries."""
-    d = json.loads(Path(path).read_text())
+def read_geojson(paths):
+    """overpass-turbo GeoJSON exports (every *.geojson in data/osm), split into layers like the Overpass queries."""
+    feats, seen = [], set()
+    for path in ([paths] if isinstance(paths, (str, Path)) else paths):
+        for f in json.loads(Path(path).read_text()).get("features", []):
+            fid = (f.get("properties") or {}).get("@id") or f.get("id")
+            if fid and fid in seen:
+                continue
+            seen.add(fid); feats.append(f)
     out = {k: [] for k in QUERIES}
-    for i, f in enumerate(d.get("features", [])):
+    for i, f in enumerate(feats):
         props = f.get("properties", {})
         tags = props.get("tags", props)
         tags = {k: v for k, v in tags.items() if isinstance(v, str) and not k.startswith("@")}
@@ -167,6 +174,10 @@ def read_raw(path):
     return {k: {"elements": v} for k, v in out.items()}
 
 
+BUILT_LANDUSE = ("residential", "industrial", "commercial", "retail", "farmyard", "cemetery",
+                 "allotments", "construction")
+
+
 def classify(tags):
     """Layer a tagged OSM object belongs to, or None (mirrors QUERIES)."""
     g = tags.get
@@ -183,6 +194,8 @@ def classify(tags):
     if (g("landuse") in ("quarry", "landfill") or g("leisure") in ("golf_course", "pitch", "stadium")
             or g("man_made") in ("mineshaft", "adit", "spoil_heap") or g("historic") == "mine"):
         return "quarry"
+    if "building" in tags or g("landuse") in BUILT_LANDUSE:
+        return "built"
     if "railway" in tags:
         return "railway"
     if "highway" in tags:
@@ -223,7 +236,8 @@ def read_pbf():
 
 def load_layers():
     layers = {}
-    pbf = (read_geojson(GEOJSON) if GEOJSON.exists() else read_raw(RAW) if RAW.exists()
+    exports = sorted(CACHE.glob("*.geojson"))
+    pbf = (read_geojson(exports) if exports else read_raw(RAW) if RAW.exists()
            else read_pbf() if PBF.exists() else None)
     for name in QUERIES:
         if pbf is None:
@@ -256,10 +270,45 @@ def nearest(layer, e, n):
     return float(d[i]), feats[ids[i]]
 
 
+MAJOR_ROADS = ("motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential",
+               "service", "living_street", "motorway_link", "trunk_link", "primary_link",
+               "secondary_link", "tertiary_link")
+
+
+class Context:
+    """Modern-use measures around a point from the road and built layers, for ruling candidates out."""
+
+    def __init__(self, layers):
+        from shapely.geometry import Polygon
+        from shapely.strtree import STRtree
+        rf, rp, ri = layers["road"]
+        major = np.array([rf[i]["tags"].get("highway") in MAJOR_ROADS for i in ri], bool)
+        self.road_major, self.road_minor = rp[major], rp[~major]
+        bf = layers["built"][0]
+        self.buildings = np.array([f["pts"].mean(0) for f in bf if "building" in f["tags"]]).reshape(-1, 2)
+        polys = [Polygon(f["pts"]) for f in bf
+                 if "building" not in f["tags"] and len(f["pts"]) >= 4]
+        self.polys = [q if q.is_valid else q.buffer(0) for q in polys]
+        self.tree = STRtree(self.polys) if self.polys else None
+
+    def __call__(self, e, n, r_road=80.0, r_bld=100.0):
+        from shapely.geometry import Point
+        cnt = lambda P, r: int((np.hypot(P[:, 0] - e, P[:, 1] - n) < r).sum()) if len(P) else 0
+        inside = 0
+        if self.tree is not None:
+            pt = Point(e, n)
+            inside = int(any(self.polys[i].contains(pt) for i in self.tree.query(pt)))
+        return {"road_major_m": cnt(self.road_major, r_road) * 10,   # densified every 10 m
+                "road_minor_m": cnt(self.road_minor, r_road) * 10,
+                "buildings": cnt(self.buildings, r_bld), "in_built_area": inside}
+
+
 def annotate(csv_in, csv_out, layers, radius=250.0):
     rows = list(csv.DictReader(open(csv_in)))
+    ctx = Context(layers)
     for r in rows:
         e, n = float(r["e"]), float(r["n"])
+        r.update(ctx(e, n))
         for name in QUERIES:
             d, f = nearest(layers[name], e, n)
             r[f"osm_{name}_m"] = round(d) if d < math.inf else ""

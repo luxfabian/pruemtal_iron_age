@@ -1,0 +1,11 @@
+// Second export: roads, tracks, paths, buildings and built-up land.
+// Paste into https://overpass-turbo.eu, Run, then Export -> GeoJSON (download).
+// Same bounding box as the first query (S,W,N,E). Buildings come as centre points to keep the file small.
+[out:json][timeout:300];
+(
+  way["highway"](50.1006,6.2537,50.3144,6.5868);
+  way["landuse"~"^(residential|industrial|commercial|retail|farmyard|cemetery|allotments|construction)$"](50.1006,6.2537,50.3144,6.5868);
+);
+out tags geom;
+way["building"](50.1006,6.2537,50.3144,6.5868);
+out tags center;
