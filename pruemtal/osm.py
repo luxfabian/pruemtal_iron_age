@@ -303,12 +303,26 @@ class Context:
                 "buildings": cnt(self.buildings, r_bld), "in_built_area": inside}
 
 
+def ruled_out(c):
+    """Modern use that rules a candidate out, from Context measures. Calibrated on rounds 1-3
+    (210 labels): removes 46/191 'no' sites and none of the 5 fort / 14 possible sites (closest
+    possible: 120 m of major road)."""
+    why = []
+    if c["in_built_area"]:
+        why.append("built-up area")
+    if c["buildings"] >= 3:
+        why.append(f"{c['buildings']} buildings")
+    if c["road_major_m"] >= 150:
+        why.append(f"{c['road_major_m']} m road")
+    return ", ".join(why)
+
+
 def annotate(csv_in, csv_out, layers, radius=250.0):
     rows = list(csv.DictReader(open(csv_in)))
     ctx = Context(layers)
     for r in rows:
         e, n = float(r["e"]), float(r["n"])
-        r.update(ctx(e, n))
+        c = ctx(e, n); r.update(c); r["ruled_out"] = ruled_out(c)
         for name in QUERIES:
             d, f = nearest(layers[name], e, n)
             r[f"osm_{name}_m"] = round(d) if d < math.inf else ""

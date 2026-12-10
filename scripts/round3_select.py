@@ -16,7 +16,7 @@ for r in rows:
     e, n = float(r["e"]), float(r["n"])
     if min(math.hypot(e - a, n - b) for a, b in lab) < 150:
         dropped["labelled"] += 1; continue
-    if any(r[f"osm_{k}_m"] and float(r[f"osm_{k}_m"]) <= m for k, m in limit.items()):
+    if r.get("ruled_out") or any(r[f"osm_{k}_m"] and float(r[f"osm_{k}_m"]) <= m for k, m in limit.items()):
         dropped["osm"] += 1; continue
     notes = [f"{k}: {r['osm_' + k]} ({r['osm_' + k + '_m']} m)"
              for k in ("heritage", "military", "quarry", "railway") if r["osm_" + k]]

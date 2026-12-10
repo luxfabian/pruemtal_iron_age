@@ -1,3 +1,4 @@
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 """Check OSM modern-use measures against all labels, to choose safe rule-out thresholds.
 
 Prints, per label and reason, how much mapped road and how many buildings lie around each
@@ -32,8 +33,8 @@ for r in rows:
         print(f"  {r['round']} #{r['rank']:>4} {r['label']:8s} major {r['road_major_m']:4d} m  minor {r['road_minor_m']:4d} m  "
               f"buildings {r['buildings']:3d}  in built {r['in_built_area']}")
 
-rule = lambda r: r["in_built_area"] or r["buildings"] >= 3 or r["road_major_m"] >= 120
+rule = lambda r: bool(osm.ruled_out(r))
 hit = collections.Counter((r["label"], (r["reasons"].split(";")[0] or "-")) for r in rows if rule(r))
-print("\nrule (in built area, or >=3 buildings within 100 m, or >=120 m of major road within 80 m) removes:")
+print("\nrule (in built area, or >=3 buildings within 100 m, or >=150 m of major road within 80 m) removes:")
 for k, v in hit.most_common():
     print("  ", k, v)
