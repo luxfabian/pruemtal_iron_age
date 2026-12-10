@@ -194,9 +194,9 @@ if __name__ == "__main__":
 # ----------------------------------------------------------------------------- v2
 
 def labelled_all():
-    """Round-1 and round-2 labels as (e, n, label)."""
+    """All labelling rounds as (e, n, label, file)."""
     out = []
-    for f in ("labels/round1.csv", "labels/round2.csv"):
+    for f in sorted(Path("labels").glob("round*.csv")):
         for r in csv.DictReader(open(f)):
             out.append((float(r["e"]), float(r["n"]), r["label"], f))
     return out
@@ -212,7 +212,7 @@ def jittered(z, tr, e, n, k, rng, jit_m=40.0):
     return out
 
 
-def main_v2(n_each=4000, epochs=8, seed=1, holdout=((316169, 5565871),)):  # Prüm ring
+def main_v2(n_each=4000, epochs=8, seed=1, holdout=((316169, 5565871),), tag="v2"):  # Prüm ring
     """Synthetic rings + real hard negatives (labelled 'no') + real positives
     (labelled 'fort' minus the held-out sites). Held-out sites and everything
     within EXCLUDE_M of them are never seen in training."""
@@ -227,7 +227,7 @@ def main_v2(n_each=4000, epochs=8, seed=1, holdout=((316169, 5565871),)):  # Pr�
     near_hold = lambda e, n: min(math.hypot(e - a, n - b) for a, b in hold) < EXCLUDE_M
     # every labelled site is excluded from the random part, so it is not drawn as a plain negative
     exclude = [(e, n, l, 0, "") for e, n, l, _ in lab] + [(a, b, "hold", 0, "") for a, b in hold]
-    d = MODEL_DIR / "v2"; d.mkdir(parents=True, exist_ok=True)
+    d = MODEL_DIR / tag; d.mkdir(parents=True, exist_ok=True)
     ds = d / f"dataset_{n_each}_{seed}.npz"
     if ds.exists():
         z_ = np.load(ds); X, y, Xv, yv = z_["X"], z_["y"], z_["Xv"], z_["yv"]
