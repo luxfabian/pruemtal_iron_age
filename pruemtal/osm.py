@@ -116,11 +116,41 @@ def densify(p, step=10.0):
 
 def describe(tags):
     keys = ("name", "historic", "site_type", "fortification_type", "military", "bunker_type",
-            "barrier", "landuse", "highway", "railway", "tracktype")
+            "barrier", "landuse", "leisure", "highway", "railway", "tracktype")
     return "; ".join(f"{k}={tags[k]}" for k in keys if k in tags)
 
 
 PBF = CACHE / "rlp.osm.pbf"
+
+
+GEOJSON = CACHE / "overpass_turbo_export.geojson"
+
+
+def read_geojson(path):
+    """An overpass-turbo GeoJSON export, split into layers like the Overpass queries."""
+    d = json.loads(Path(path).read_text())
+    out = {k: [] for k in QUERIES}
+    for i, f in enumerate(d.get("features", [])):
+        props = f.get("properties", {})
+        tags = props.get("tags", props)
+        tags = {k: v for k, v in tags.items() if isinstance(v, str) and not k.startswith("@")}
+        k = classify(tags)
+        if not k:
+            continue
+        g = f.get("geometry") or {}
+        def flat(c):
+            if c and isinstance(c[0], (int, float)):
+                return [c]
+            return [q for x in c for q in flat(x)]
+        coords = flat(g.get("coordinates", []))
+        if not coords:
+            continue
+        fid = props.get("@id") or f.get("id") or f"feature/{i}"
+        out[k].append(dict(type="way" if len(coords) > 1 else "node", id=str(fid).split("/")[-1],
+                           geometry=[dict(lon=c[0], lat=c[1]) for c in coords],
+                           **({"lon": coords[0][0], "lat": coords[0][1]} if len(coords) == 1 else {}),
+                           tags=tags))
+    return {k: {"elements": v} for k, v in out.items()}
 
 
 def classify(tags):
@@ -134,7 +164,8 @@ def classify(tags):
     if ("military" in tags or re.search("bunker|battlefield|tank_trap", g("historic", ""))
             or g("barrier") in ("tank_trap", "dragons_teeth") or "bunker_type" in tags):
         return "military"
-    if g("landuse") == "quarry" or g("man_made") in ("mineshaft", "adit", "spoil_heap") or g("historic") == "mine":
+    if (g("landuse") in ("quarry", "landfill") or g("leisure") in ("golf_course", "pitch", "stadium")
+            or g("man_made") in ("mineshaft", "adit", "spoil_heap") or g("historic") == "mine"):
         return "quarry"
     if "railway" in tags:
         return "railway"
@@ -176,9 +207,14 @@ def read_pbf():
 
 def load_layers():
     layers = {}
-    pbf = read_pbf() if PBF.exists() else None
+    pbf = read_geojson(GEOJSON) if GEOJSON.exists() else (read_pbf() if PBF.exists() else None)
     for name in QUERIES:
-        d = pbf[name] if pbf else fetch(name)
+        if pbf is None:
+            d = fetch(name)
+        elif name == "road" and not pbf[name]["elements"]:
+            d = {"elements": []}          # roads are not in the turbo export
+        else:
+            d = pbf[name]
         pts, ids = [], []
         feats = []
         for el in d.get("elements", []):

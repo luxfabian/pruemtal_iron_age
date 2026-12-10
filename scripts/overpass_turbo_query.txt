@@ -1,0 +1,16 @@
+// Paste into https://overpass-turbo.eu, Run, then Export -> GeoJSON.
+// Bounding box = 20 x 20 km AOI around Prüm plus 1.5 km margin (S,W,N,E).
+[out:json][timeout:180];
+(
+  nwr["historic"~"^(archaeological_site|castle|fort|ruins|citywalls|tumulus|earthworks|mine)$"](50.1006,6.2537,50.3144,6.5868);
+  nwr["site_type"~"fortification|hillfort|ringwall"](50.1006,6.2537,50.3144,6.5868);
+  nwr["fortification_type"](50.1006,6.2537,50.3144,6.5868);
+  nwr["name"~"Ringwall|Burgring|Wallburg|Schanze|Altburg|Burgwall|Kelt",i](50.1006,6.2537,50.3144,6.5868);
+  nwr["military"](50.1006,6.2537,50.3144,6.5868);
+  nwr["historic"~"bunker|battlefield|tank_trap"](50.1006,6.2537,50.3144,6.5868);
+  nwr["barrier"~"tank_trap|dragons_teeth"](50.1006,6.2537,50.3144,6.5868);
+  nwr["landuse"~"quarry|landfill"](50.1006,6.2537,50.3144,6.5868);
+  nwr["leisure"~"golf_course|pitch|stadium"](50.1006,6.2537,50.3144,6.5868);
+  way["railway"](50.1006,6.2537,50.3144,6.5868);
+);
+out geom;
