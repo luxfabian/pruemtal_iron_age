@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prüm ring-wall survey</title>
-<meta name="claude:search" content="A survey report of ten possible and known Iron Age hillfort sites found in airborne laser scanning terrain data around Prüm in the Eifel. An overview relief map with numbered sites leads into one section per site with a shaded-relief plan, a local relief map and a table of location, terrain and review facts. Reads like an archaeological site gazetteer or survey register.">
+<meta name="claude:search" content="A survey report of fifty possible and known Iron Age hillfort sites found in airborne laser scanning terrain data around Prüm in the Eifel. An overview relief map with numbered sites and a chart of the model scores lead into one section per site with a shaded-relief plan, a local relief map and a table of location, terrain and review facts. Reads like an archaeological site gazetteer or survey register.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a survey report for colleagues and the heritage office
    IDEA a site gazetteer: one register entry per site, each with its plan sheet
-   PICTURE the whole 20 km survey block in shaded relief with the ten sites numbered on it
+   PICTURE the whole 20 km survey block in shaded relief with the fifty sites numbered on it
    COLOUR white ground, graphite ink, survey orange for new sites, forest green for known forts, ochre for possibles
    TYPE Archivo for headings and numbers, Source Sans 3 for text
-   LAYOUT map left and the ten-site register right on a laptop; stacked map then register on a phone */
+   LAYOUT map left (sticky) beside the fifty-site register on a laptop; stacked map then register on a phone */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121413);--ink:light-dark(#191c1a,#e9ece9);--mute:light-dark(#5b625d,#a3aba5);--line:light-dark(#dfe3e0,#2c312e);--panel:light-dark(#f4f6f4,#1a1e1b);--new:light-dark(#d9480f,#ff7a3d);--known:light-dark(#2b6a3e,#6fc28a);--possible:light-dark(#a86f00,#e3b341)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -36,7 +36,8 @@ a{color:inherit;text-underline-offset:3px}
 .top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
 .map{position:relative;aspect-ratio:1;border:1px solid var(--line);background:#eee;overflow:hidden}
 .map img{width:100%;height:100%;display:block}
-.pin{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 14px Archivo,sans-serif;color:#fff;border:2px solid #fff;box-shadow:0 1px 3px rgb(0 0 0/.35);text-decoration:none}
+.sticky{position:sticky;top:16px}
+.pin{position:absolute;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px Archivo,sans-serif;color:#fff;border:2px solid #fff;box-shadow:0 1px 3px rgb(0 0 0/.35);text-decoration:none}
 .pin.known{background:#2b6a3e}.pin.possible{background:#a86f00}.pin.new{background:#d9480f}
 .town{position:absolute;transform:translate(-50%,-50%);font:600 14px "Source Sans 3",sans-serif;color:#191c1a;background:rgb(255 255 255/.85);padding:1px 6px;border-radius:3px}
 .town::before{content:"";display:inline-block;width:8px;height:8px;background:#191c1a;margin-right:5px;vertical-align:1px}
@@ -64,7 +65,6 @@ figure{margin:0}
 .plate{position:relative;border:1px solid var(--line)}
 .plate img{display:block;width:100%;height:auto}
 .plate .scale{left:8px;bottom:8px}.plate .north{right:8px;top:8px}
-.ring{position:absolute;left:50%;top:50%;width:33.3%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px dashed rgb(217 72 15/.9);border-radius:50%;pointer-events:none}
 figcaption{font-size:13px;color:var(--mute);padding-top:4px}
 .facts{width:100%;border-collapse:collapse;font-size:15px}
 .facts th{text-align:left;font-weight:400;color:var(--mute);padding:6px 12px 6px 0;border-bottom:1px solid var(--line);vertical-align:top;width:42%}
@@ -72,18 +72,31 @@ figcaption{font-size:13px;color:var(--mute);padding-top:4px}
 .nw{white-space:nowrap}
 .note{background:var(--panel);border-left:3px solid var(--mute);padding:10px 14px;font-size:15px;margin-top:14px}
 .method{background:var(--panel)}
+.stats{border-top:1px solid var(--line)}
+.figs.four{grid-template-columns:repeat(auto-fit,minmax(10em,1fr));margin:18px 0 26px}
+.scols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px clamp(24px,4vw,56px);align-items:start}
+.small{font-size:14px;color:var(--mute);margin-top:10px}
+.hrow{display:grid;grid-template-columns:5.6em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums;padding:2px 0}
+.hrow .bar{height:14px;background:var(--mute);opacity:.55}
+.hrow.hi .bar{background:var(--new);opacity:1}
+.hrow .v{text-align:right;white-space:nowrap}
+.hrow .k{white-space:nowrap;color:var(--mute)}
+.fig{position:relative;min-height:240px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#stripkey{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:6px}
+svg text{font:13px "Source Sans 3",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 36px}
 .cols p,.cols li{font-size:15px}
 .cols ul{padding-left:18px;margin:0}
 footer{font-size:13px;color:var(--mute)}
-@media(max-width:900px){.top,.body,.intro{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.top,.body,.intro,.scols{grid-template-columns:minmax(0,1fr)}.sticky{position:static}}
 @media(max-width:600px){.plates{grid-template-columns:minmax(0,1fr)}.big{font-size:40px}.reg .hide{display:none}}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap intro">
-  <div><h1>Ten hillfort sites around Prüm, from the 1 m terrain model</h1>
-  <p class="lede">A neural network scanned 20 × 20 km of LiDAR terrain around Prüm for Iron Age ring walls. The three forts already known in the area are its top three sites. The next seven are the strongest remaining sites: three that nobody has reviewed yet and four that were marked “possible” when the scan results were reviewed.</p></div>
+  <div><h1>The 50 strongest hillfort sites around Prüm</h1>
+  <p class="lede">A neural network scanned 20 × 20 km of LiDAR terrain around Prüm for Iron Age ring walls. The three forts already known in the area are its top three sites. The other 47 are the strongest remaining sites: 10 marked “possible” during review and 37 that nobody has looked at yet.</p></div>
   <div class="figs">
     <div><b>400 km²</b><span>bare-earth DGM1 scanned at 1–2 m</span></div>
     <div><b>96,036</b><span>320 m windows scored by the model</span></div>
@@ -93,14 +106,33 @@ footer{font-size:13px;color:var(--mute)}
 </div></header>
 
 <section class="band" style="padding-top:0"><div class="wrap top">
-  <div>
-    <div class="map" id="map"><img src="overview.jpg" alt="Shaded relief of the 21 km survey block around Prüm with the ten sites numbered"></div>
+  <div class="sticky">
+    <div class="map" id="map"><img src="overview.jpg" alt="Shaded relief of the 21 km survey block around Prüm with the fifty sites numbered"></div>
     <div class="key"><span><i class="dot known"></i>Known fort</span><span><i class="dot possible"></i>Marked possible during review</span><span><i class="dot new"></i>New, not yet reviewed</span><span>Green tint: forest</span></div>
   </div>
   <div>
     <h3>Site register</h3>
     <table class="reg"><thead><tr><th>No.</th><th>Site</th><th class="hide">Status</th><th style="text-align:right">Score</th><th style="text-align:right">From Prüm</th></tr></thead><tbody id="reg"></tbody></table>
     <p style="font-size:14px;color:var(--mute);margin-top:12px">Score: the model’s probability that a 320 m window holds a ring wall, averaged over four rotations. Sites are in model rank order. Golf courses, quarries, railways and places next to villages, buildings or public roads are left out, using OpenStreetMap.</p>
+  </div>
+</div></section>
+
+<section class="band stats" id="scores"><div class="wrap">
+  <h2>Almost every window scores near zero; known forts score above 0.98</h2>
+  <p class="lede">The model scored 96,036 overlapping 320 m windows. Fewer than one in a hundred reach 0.1, and the 50 sites in this report run down to a score of <span id="cut"></span>.</p>
+  <div class="figs four" id="sfig"></div>
+  <div class="scols">
+    <div>
+      <h3>Scores of all windows</h3>
+      <div class="hist" id="hist"></div>
+      <p class="small">Bar length on a log scale: each step is ten times more windows. Single pass, without the rotation averaging used for the ranked sites.</p>
+    </div>
+    <div>
+      <h3>Scores at the sites you labelled</h3>
+      <div class="fig strip" id="strip"><svg id="stripsvg" role="img" aria-label="Model score of each hand-labelled site, by label"></svg></div>
+      <div id="stripkey"></div>
+      <p class="small">Score of the window nearest each labelled site (254 of 260 labels; six sit on ground the scan skips). These sites were part of training, so the separation is better than on unseen ground. Two tests with a fort held out are the fairer measure: the Tettenbusch ring scored 0.82 (rank 3) and the Altburg 0.60 (rank 10).</p>
+    </div>
   </div>
 </div></section>
 
@@ -123,19 +155,50 @@ const SUM={
  1:"A promontory fort on a rocky spur above the Altburger Bach, in OpenStreetMap as “Keltische Fliehburg”. Its defences use the crags and steep valley sides of the spur, which is why it was first labelled as natural rock. The model was not shown this site in its test run and still put it 10th.",
  2:"The reference site for the whole survey. An oval ring wall on a terrace step, with the interior about 1 m higher than the ground outside. Most of the wall survives as a sharp outward scarp rather than a free-standing bank. The synthetic training walls were modelled on it.",
  3:"A large oval ring wall on the hill north of Prüm, in OpenStreetMap as “Keltischer Ringwall im Tettenbusch”. The complete oval shows clearly in the shaded relief. The model was not shown this site in an earlier test run and still put it 3rd.",
- 4:"New and not yet reviewed. On a forested height 2.4 km north of Prüm, about 1.5 km north of the Tettenbusch ring wall. This is the highest-scoring site after the three known forts.",
- 5:"New and not yet reviewed. At 673 m this is the highest ground of the ten, on a mostly forested hill 6.9 km north-north-west of Prüm. Only 14 m above its surroundings, so a plateau edge or a hill on a ridge rather than an isolated summit.",
- 6:"New and not yet reviewed. Mostly open land with low relief. Banks on farmland are often ploughed flat or are field boundaries, so this is the least likely of the new sites.",
- 7:"Marked possible in labelling round 4. A forested hill standing almost 50 m above its surroundings, the most prominent position of the ten. That is the setting typical of Eifel hillforts.",
- 8:"Marked possible in labelling round 2. A forested hill in the east of the survey block, 10.7 km from Prüm.",
- 9:"Marked possible in labelling round 2, with the note “Feature is faint, but might be a candidate”. Almost level forest ground with 120 m of road nearby. A low-relief site is harder to confirm from the terrain model alone.",
- 10:"Marked possible in labelling round 2. A rise 22 m above its surroundings, 3.1 km south-west of Prüm, mostly open land with a road nearby."};
+ 6:"New and not yet reviewed. On a forested height 2.4 km north of Prüm, about 1.5 km north of the Tettenbusch ring wall. This is the highest-scoring site after the three known forts.",
+ 7:"New and not yet reviewed. At 673 m this is the highest ground of all 50 sites, on a mostly forested hill 6.9 km north-north-west of Prüm. Only 14 m above its surroundings, so a plateau edge or a hill on a ridge rather than an isolated summit.",
+ 13:"New and not yet reviewed. Mostly open land with low relief. Banks on farmland are often ploughed flat or are field boundaries, so this is the least likely of the new sites.",
+ 15:"Marked possible in labelling round 4. A forested hill standing almost 50 m above its surroundings, as prominent as the Willwerath ring wall and the most prominent of the unconfirmed sites. That is the setting typical of Eifel hillforts.",
+ 22:"Marked possible in labelling round 2. A forested hill in the east of the survey block, 10.7 km from Prüm.",
+ 23:"Marked possible in labelling round 2, with the note “Feature is faint, but might be a candidate”. Almost level forest ground with 120 m of road nearby. A low-relief site is harder to confirm from the terrain model alone.",
+ 25:"Marked possible in labelling round 2. A rise 22 m above its surroundings, 3.1 km south-west of Prüm, mostly open land with a road nearby."};
 const ST={known:"Known fort",possible:"Possible",new:"New site"};
+const auto=s=>{
+  const head=s.status==="possible"?`Marked possible in labelling ${s.seen_as.replace(/round(\d) #\d+/g,"round $1").split("; ")[0]}.`:"New and not yet reviewed.";
+  const wood=s.forest>=.7?"Mostly forested":s.forest>=.3?"Partly forested":"Mostly open land";
+  const pos=s.rel_h>=30?"a prominent hill":s.rel_h>=15?"a rise":"low ground";
+  const extra=s.forest<.3?" Banks on farmland are often ploughed out, so open sites are less likely.":"";
+  const note=s.note?` Review note: “${s.note.trim()}”.`:"";
+  return `${head} ${wood} (${Math.round(s.forest*100)} %) on ${pos}, ${s.rel_h} m above its surroundings, ${s.dist_km.toFixed(1)} km ${s.dir} of Prüm.${note}${extra}`};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pct=v=>Math.round(v*100)+" %";
 const osmUrl=s=>`https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lon}#map=16/${s.lat}/${s.lon}`;
 fetch("sites.json").then(r=>r.json()).then(d=>{
-  const S=d.sites;
+  const S=d.sites,T=d.stats;
+  const fmt=v=>v.toLocaleString("en-GB");
+  document.getElementById("cut").textContent=S[S.length-1].p.toFixed(2);
+  const q=T.quantiles,ab=T.above;
+  document.getElementById("sfig").innerHTML=[
+    [q["0.5"].toFixed(3),"median score of all windows"],
+    [q["0.99"].toFixed(2),"99th percentile"],
+    [fmt(ab["0.5"]),`windows above 0.5 (${(ab["0.5"]/T.n_windows*100).toFixed(2)} %)`],
+    [fmt(ab["0.9"]),"windows above 0.9; 33 of them lie on the three known forts"]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join("");
+  const mx=Math.log10(Math.max(...T.hist)+1);
+  document.getElementById("hist").innerHTML=T.hist.map((c,i)=>{const lo=(i*.05).toFixed(2),hi=((i+1)*.05).toFixed(2);
+    return `<div class="hrow${i>=10?" hi":""}"><span class="k">${lo}–${hi}</span><span><i class="bar" style="display:block;width:${c?Math.max(1.5,Math.log10(c+1)/mx*100):0}%"></i></span><span class="v">${fmt(c)}</span></div>`}).join("");
+  const G=[["fort","Fort","var(--known)"],["possible","Possible","var(--possible)"],["no","Not a fort","var(--mute)"]];
+  const med=a=>{const v=[...a].sort((x,y)=>x-y);return v.length?v[Math.floor(v.length/2)]:0};
+  document.getElementById("stripkey").innerHTML=G.map(([k,t])=>{const v=T.labelled.filter(x=>x.label===k).map(x=>x.p);return `<span>${t}: ${v.length} sites, median ${med(v).toFixed(2)}</span>`}).join("");
+  const svg=document.getElementById("stripsvg");
+  const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,L=W<520?74:92,Rm=14,top=8,bot=34,rh=(H-top-bot)/3;
+    const x=v=>L+v*(W-L-Rm);let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+    let h="";
+    for(const t of [0,.25,.5,.75,1])h+=`<line x1="${x(t)}" x2="${x(t)}" y1="${top}" y2="${H-bot}" stroke="var(--line)"/><text x="${x(t)}" y="${H-bot+20}" text-anchor="middle">${t}</text>`;
+    G.forEach(([k,t,c],i)=>{const y0=top+i*rh+rh/2;h+=`<text x="0" y="${y0+4}">${t}</text>`;
+      for(const s of T.labelled.filter(z=>z.label===k))h+=`<circle cx="${x(s.p).toFixed(1)}" cy="${(y0+(rnd()-.5)*rh*.7).toFixed(1)}" r="${k==="fort"?6:4}" fill="${c}" fill-opacity="${k==="no"?.45:.9}"/>`;});
+    h+=`<text x="${x(1)}" y="${H-4}" text-anchor="end">model score</text>`;
+    svg.innerHTML=h};
+  const ro=new ResizeObserver(draw);ro.observe(svg);
   const map=document.getElementById("map");
   map.insertAdjacentHTML("beforeend",`<span class="town" style="left:${d.pruem[0]}%;top:${d.pruem[1]}%">Prüm</span>`+
     S.map(s=>`<a class="pin ${esc(s.status)}" href="#site-${s.n}" style="left:${s.ov[0]}%;top:${s.ov[1]}%" title="${esc(s.name||ST[s.status])}">${s.n}</a>`).join("")+
@@ -151,16 +214,16 @@ fetch("sites.json").then(r=>r.json()).then(d=>{
       ["Above surroundings",`<span class="nw">${s.rel_h} m</span> (vs. median 250–300 m out)`],
       ["Slope around",`<span class="nw">${s.slope}°</span> median, 60–160 m out`],
       ["Forest",`${pct(s.forest)} within 100 m`],
-      ["Model","score "+s.p.toFixed(3)+", rank "+s.ranks.join(" and ")+" of 166"],
+      ["Model","score "+s.p.toFixed(3)+", rank "+s.ranks.join(" and ")+" of "+d.stats.n_peaks],
       ["Your review",s.seen_as?esc(s.label)+" ("+esc(s.seen_as.replace(/round(\d)/g,"round $1"))+")":"not yet reviewed"],
       ["OpenStreetMap",(s.osm_heritage?esc(s.osm_heritage.replace(/name=|; historic=.*$/g,""))+"; ":"")+`${s.road_minor} m track or path, ${s.road_major} m road within 80 m; ${s.buildings} buildings within 100 m`]];
     if(s.ref_dims)rows.splice(3,0,["Size (earlier work)",esc(s.ref_dims)]);
     return `<section class="band site" id="site-${s.n}"><div class="wrap">
       <div class="head"><span class="big ${esc(s.status)}">${s.n}</span><div><h2>${esc(s.name||("New site at rank "+s.rank))}</h2><span class="st ${esc(s.status)}">${ST[s.status]}${s.reference?" · "+esc(s.reference):""}</span></div></div>
-      <p class="sum">${esc(SUM[s.n]||"")}</p>
+      <p class="sum">${esc(SUM[s.rank]||auto(s))}</p>
       <div class="body">
         <div class="plates">
-          <figure><div class="plate"><img loading="lazy" src="img/site${s.n}_hs.jpg" alt="Shaded relief, 600 m square, site ${s.n}"><span class="ring"></span><span class="north">N ↑</span><span class="scale"><i style="width:${(100/600*100).toFixed(1)}cqw"></i>100 m</span></div><figcaption>Shaded relief, 600 × 600 m. Dashed circle: 200 m across the window centre.</figcaption></figure>
+          <figure><div class="plate"><img loading="lazy" src="img/site${s.n}_hs.jpg" alt="Shaded relief, 600 m square, site ${s.n}"><span class="north">N ↑</span><span class="scale"><i style="width:${(100/600*100).toFixed(1)}cqw"></i>100 m</span></div><figcaption>Shaded relief, 600 × 600 m, centred on the model’s window.</figcaption></figure>
           <figure><div class="plate"><img loading="lazy" src="img/site${s.n}_lrm.jpg" alt="Local relief model, 600 m square, site ${s.n}"><span class="north">N ↑</span><span class="scale"><i style="width:${(100/600*100).toFixed(1)}cqw"></i>100 m</span></div><figcaption>Local relief ±1 m: banks red, ditches and hollows blue.</figcaption></figure>
         </div>
         <table class="facts"><tbody>${rows.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</tbody></table>

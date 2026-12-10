@@ -103,5 +103,27 @@ x0, y1 = tr * (0, 0); W = zz.shape[1] * k * 2.0; H = zz.shape[0] * k * 2.0
 for s in out:
     s["ov"] = [round((s["e"] - x0) / W * 100, 2), round((y1 - s["n_utm"]) / H * 100, 2)]
 pr = [round((315950 - x0) / W * 100, 2), round((y1 - 5564897) / H * 100, 2)]
-json.dump(dict(sites=out, pruem=pr, aoi_km=round(W / 1000, 1)), open(DST / "sites.json", "w"))
+# score statistics: every window (single pass), the peaks (4-rotation average), and labelled sites
+wn = np.load("output/cnn_v4_windows.npz")
+pw = wn["p"]
+edges = np.linspace(0, 1, 21)
+peaks = [float(r["p"]) for r in csv.DictReader(open("output/cnn_v4_candidates.csv"))]
+rows_w = np.asarray(wn["rr"]); cols_w = np.asarray(wn["cc"])
+ex = tr.c + (cols_w + 0.5) * tr.a; ny = tr.f + (rows_w + 0.5) * tr.e
+labelled = []
+for f in sorted(Path("labels").glob("round*.csv")):
+    for r in csv.DictReader(open(f)):
+        e_, n_ = float(r["e"]), float(r["n"])
+        dd = np.hypot(ex - e_, ny - n_)          # score of the window nearest to the labelled point
+        j = int(dd.argmin())
+        if dd[j] < 50:
+            labelled.append(dict(label=r["label"], p=round(float(pw[j]), 4), round=f.stem[-1], rank=r["rank"]))
+stats = dict(
+    n_windows=int(len(pw)),
+    hist=[int(v) for v in np.histogram(pw, edges)[0]],
+    above={str(t): int((pw > t).sum()) for t in (0.1, 0.3, 0.5, 0.7, 0.9)},
+    quantiles={str(q): round(float(np.quantile(pw, q)), 4) for q in (0.5, 0.9, 0.99, 0.999)},
+    peaks_hist=[int(v) for v in np.histogram(peaks, edges)[0]], n_peaks=len(peaks),
+    labelled=labelled, top50_last=out[-1]["p"] if out else None)
+json.dump(dict(sites=out, pruem=pr, aoi_km=round(W / 1000, 1), stats=stats), open(DST / "sites.json", "w"))
 print("wrote", DST / "sites.json")
