@@ -189,3 +189,94 @@ def main(n_each=5000, epochs=10, seed=0):
 
 if __name__ == "__main__":
     main()
+
+
+# ----------------------------------------------------------------------------- v2
+
+def labelled_all():
+    """Round-1 and round-2 labels as (e, n, label)."""
+    out = []
+    for f in ("labels/round1.csv", "labels/round2.csv"):
+        for r in csv.DictReader(open(f)):
+            out.append((float(r["e"]), float(r["n"]), r["label"], f))
+    return out
+
+
+def jittered(z, tr, e, n, k, rng, jit_m=40.0):
+    inv = ~tr
+    out = []
+    for _ in range(k):
+        de, dn = rng.uniform(-jit_m, jit_m, 2)
+        c, r = inv * (e + de, n + dn)
+        out.append((int(r), int(c)))
+    return out
+
+
+def main_v2(n_each=4000, epochs=8, seed=1, holdout=((316169, 5565871),)):  # Prüm ring
+    """Synthetic rings + real hard negatives (labelled 'no') + real positives
+    (labelled 'fort' minus the held-out sites). Held-out sites and everything
+    within EXCLUDE_M of them are never seen in training."""
+    global MODEL_DIR
+    rng = np.random.default_rng(seed)
+    torch.manual_seed(seed); np.random.seed(seed)
+    p = Params()
+    z, nod, _, tr = load_inputs(OUT / "cache")
+    t0 = time.time()
+    lab = labelled_all()
+    hold = list(holdout)
+    near_hold = lambda e, n: min(math.hypot(e - a, n - b) for a, b in hold) < EXCLUDE_M
+    # every labelled site is excluded from the random part, so it is not drawn as a plain negative
+    exclude = [(e, n, l, 0, "") for e, n, l, _ in lab] + [(a, b, "hold", 0, "") for a, b in hold]
+    d = MODEL_DIR / "v2"; d.mkdir(parents=True, exist_ok=True)
+    ds = d / f"dataset_{n_each}_{seed}.npz"
+    if ds.exists():
+        z_ = np.load(ds); X, y, Xv, yv = z_["X"], z_["y"], z_["Xv"], z_["yv"]
+    else:
+        X, y = build(z, nod, tr, n_each, rng, exclude, p)
+        Xv, yv = build(z, nod, tr, 500, np.random.default_rng(seed + 99), exclude, p)
+        extra_X, extra_y = [], []
+        negs = [(e, n) for e, n, l, _ in lab if l == "no" and not near_hold(e, n)]
+        forts = [(e, n) for e, n, l, _ in lab if l == "fort" and not near_hold(e, n)]
+        for e, n in negs:
+            for r, c in jittered(z, tr, e, n, 12, rng):
+                x = synth.negative(z, r, c)
+                if x is not None: extra_X.append(x); extra_y.append(0.0)
+            for r, c in jittered(z, tr, e, n, 6, rng):
+                x = synth.positive(z, r, c, rng)
+                if x is not None: extra_X.append(x); extra_y.append(1.0)
+        for e, n in forts:
+            for r, c in jittered(z, tr, e, n, 200 // max(len(forts), 1), rng, jit_m=30.0):
+                x = synth.negative(z, r, c)
+                if x is not None: extra_X.append(x); extra_y.append(1.0)
+        print(f"real hard negatives {len(negs)} sites, real forts {len(forts)} sites, "
+              f"+{len(extra_X)} patches", flush=True)
+        X = np.concatenate([X, np.stack(extra_X)]); y = np.concatenate([y, np.array(extra_y, np.float32)])
+        np.savez(ds, X=X, y=y, Xv=Xv, yv=yv)
+    print(f"train {X.shape} pos {y.mean():.2f}, val {Xv.shape} ({time.time() - t0:.0f}s)", flush=True)
+    model = Net()
+    opt = torch.optim.AdamW(model.parameters(), 1e-3, weight_decay=1e-3)
+    steps = epochs * math.ceil(len(X) / 64)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, 1e-3, total_steps=steps)
+    ckpt = d / "checkpoint.pt"; start = 0
+    if ckpt.exists():
+        st = torch.load(ckpt, weights_only=False)
+        model.load_state_dict(st["model"]); opt.load_state_dict(st["opt"]); sched.load_state_dict(st["sched"])
+        np.random.set_state(st["np_rng"]); start = st["epoch"]
+        print(f"resuming after epoch {start}", flush=True)
+    for ep in range(start, epochs):
+        model.train()
+        perm = np.random.permutation(len(X)); tl = 0
+        for i in range(0, len(X), 64):
+            idx = perm[i:i + 64]
+            xb = augment(torch.from_numpy(X[idx].astype(np.float32)))
+            loss = F.binary_cross_entropy_with_logits(model(xb), torch.from_numpy(y[idx]))
+            opt.zero_grad(); loss.backward(); opt.step(); sched.step()
+            tl += loss.item() * len(idx)
+        pv = predict(model, Xv)
+        print(f"epoch {ep + 1}: loss {tl / len(X):.3f}  val acc {((pv > 0.5) == (yv > 0.5)).mean():.3f}  "
+              f"val FP-rate {(pv[yv == 0] > 0.5).mean():.3f}  val miss-rate {(pv[yv == 1] <= 0.5).mean():.3f} "
+              f"({time.time() - t0:.0f}s)", flush=True)
+        torch.save(dict(model=model.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(),
+                        np_rng=np.random.get_state(), epoch=ep + 1), ckpt)
+    torch.save(model.state_dict(), d / "ringnet.pt")
+    print("saved", d / "ringnet.pt", flush=True)

@@ -25,7 +25,7 @@ NMS_M = 150.0
 RESCORE = 500
 
 
-def main():
+def main(model_path=None, tag=""):
     t0 = time.time()
     torch.set_num_threads(4)
     z, nod, canopy, tr = load_inputs(OUT / "cache")
@@ -39,7 +39,7 @@ def main():
     rr, cc = rr[keep], cc[keep]
     print(f"{len(rr):,} windows", flush=True)
     model = Net()
-    model.load_state_dict(torch.load(MODEL_DIR / "ringnet.pt"))
+    model.load_state_dict(torch.load(model_path or MODEL_DIR / "ringnet.pt"))
     model.eval()
     probs = np.zeros(len(rr), np.float32)
     bs = 256
@@ -74,12 +74,12 @@ def main():
     for i, d in enumerate(out, 1):
         d["rank"] = i
     cols = ["rank", "p", "p_single", "e", "n", "lat", "lon", "canopy_frac", "labelled", "labelled_rank"]
-    with open(OUT / "cnn_candidates.csv", "w", newline="") as f:
+    with open(OUT / ("cnn" + tag + "_" + "cnn_candidates.csv"[4:]), "w", newline="") as f:
         w = csv.DictWriter(f, cols); w.writeheader(); w.writerows(out)
     feats = [{"type": "Feature", "properties": d, "geometry": {"type": "Point", "coordinates": [d["lon"], d["lat"]]}}
              for d in out]
-    (OUT / "cnn_candidates.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": feats}))
-    np.savez(OUT / "cnn_windows.npz", rr=rr, cc=cc, p=probs)
+    (OUT / ("cnn" + tag + "_" + "cnn_candidates.geojson"[4:])).write_text(json.dumps({"type": "FeatureCollection", "features": feats}))
+    np.savez(OUT / ("cnn" + tag + "_" + "cnn_windows.npz"[4:]), rr=rr, cc=cc, p=probs)
     print(f"{len(out)} peaks; windows with p>0.5: {(probs > 0.5).sum():,} ({time.time() - t0:.0f}s)")
     for d in out[:30]:
         print(f"  #{d['rank']:3d} p={d['p']:.3f} {d['lat']:.5f},{d['lon']:.5f} canopy={d['canopy_frac']} "
@@ -87,4 +87,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if len(sys.argv) > 1:          # python -m pruemtal.scan_cnn output/model/v2/ringnet.pt _v2
+        main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "_alt")
+    else:
+        main()
