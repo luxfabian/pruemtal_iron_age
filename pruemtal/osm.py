@@ -173,7 +173,9 @@ def classify(tags):
     import re
     if (g("historic") in ("archaeological_site", "castle", "fort", "ruins", "citywalls", "tumulus", "earthworks")
             or re.search("fortification|hillfort|ringwall", g("site_type", "")) or "fortification_type" in tags
-            or re.search("[Rr]ingwall|[Bb]urgring|[Ww]allburg|[Ss]chanze|[Aa]ltburg|[Bb]urgwall|[Kk]eltisch", g("name", ""))):
+            or (re.search("[Rr]ingwall|[Bb]urgring|[Ww]allburg|[Ss]chanze|[Aa]ltburg|[Bb]urgwall|[Kk]eltisch", g("name", ""))
+                # a name alone only counts on objects that are not streets, streams, places or businesses
+                and not any(k in tags for k in ("highway", "waterway", "place", "tourism", "amenity", "shop", "building")))):
         return "heritage"
     if ("military" in tags or re.search("bunker|battlefield|tank_trap", g("historic", ""))
             or g("barrier") in ("tank_trap", "dragons_teeth") or "bunker_type" in tags):
@@ -267,7 +269,7 @@ def annotate(csv_in, csv_out, layers, radius=250.0):
     return rows
 
 
-def main():
+def main(csv_in="output/cnn_v2_candidates.csv"):
     print("Overpass bbox", bbox(), flush=True)
     layers = load_layers()
     heritage = layers["heritage"][0]
@@ -275,9 +277,11 @@ def main():
     for f in heritage:
         c = f["pts"].mean(0)
         print(f"  E {c[0]:.0f} N {c[1]:.0f}  {f['id']}  {describe(f['tags'])}")
-    rows = annotate("output/cnn_candidates.csv", "output/cnn_candidates_osm.csv", layers)
-    print(f"\nannotated {len(rows)} CNN candidates -> output/cnn_candidates_osm.csv")
+    csv_out = csv_in.replace(".csv", "_osm.csv")
+    rows = annotate(csv_in, csv_out, layers)
+    print(f"\nannotated {len(rows)} CNN candidates -> {csv_out}")
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(*sys.argv[1:2])
