@@ -153,6 +153,20 @@ def read_geojson(path):
     return {k: {"elements": v} for k, v in out.items()}
 
 
+RAW = CACHE / "overpass_export.json"
+
+
+def read_raw(path):
+    """A raw Overpass JSON answer (e.g. the query URL opened in a browser), split into layers."""
+    d = json.loads(Path(path).read_text())
+    out = {k: [] for k in QUERIES}
+    for el in d.get("elements", []):
+        k = classify(el.get("tags", {}))
+        if k:
+            out[k].append(el)
+    return {k: {"elements": v} for k, v in out.items()}
+
+
 def classify(tags):
     """Layer a tagged OSM object belongs to, or None (mirrors QUERIES)."""
     g = tags.get
@@ -207,7 +221,8 @@ def read_pbf():
 
 def load_layers():
     layers = {}
-    pbf = read_geojson(GEOJSON) if GEOJSON.exists() else (read_pbf() if PBF.exists() else None)
+    pbf = (read_geojson(GEOJSON) if GEOJSON.exists() else read_raw(RAW) if RAW.exists()
+           else read_pbf() if PBF.exists() else None)
     for name in QUERIES:
         if pbf is None:
             d = fetch(name)
