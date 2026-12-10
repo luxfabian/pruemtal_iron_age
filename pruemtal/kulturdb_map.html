@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Early monuments of the Eifelkreis Bitburg-Prüm</title>
+<meta name="claude:search" content="A map of the prehistoric, Iron Age, Celtic and Roman monuments that the Kulturdatenbank Region Trier lists for the Eifelkreis Bitburg-Prüm, with hillforts, settlements and burials coloured apart and filters by period. The fifty sites from a laser-scan hillfort survey around Prüm are overlaid and cross-checked against the database. Reads like a district heritage atlas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a heritage atlas page for the survey team
+   IDEA a district atlas sheet: one map, its key, and the register behind it
+   PICTURE the whole district on the 1:250 000 state map, faded so the monuments carry the colour
+   COLOUR white ground, graphite ink; three point hues (fortification orange, settlement blue, burial aqua) plus grey
+   TYPE Archivo for headings and numbers, Source Sans 3 for text
+   LAYOUT map with a side card on a laptop; map then card on a phone; registers below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121413);--ink:light-dark(#191c1a,#e9ece9);--mute:light-dark(#5b625d,#a3aba5);--line:light-dark(#dfe3e0,#2c312e);--panel:light-dark(#f4f6f4,#1a1e1b);
+  --fort:#f47230;--settle:#257de0;--burial:#00a888;--other:#8a918c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Archivo,system-ui,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin:0 0 12px;font-weight:700;text-wrap:balance;max-width:20ch}
+h2{font-size:28px;line-height:1.1;margin:0 0 8px;font-weight:700}
+h3{font-size:19px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+a{color:inherit;text-underline-offset:3px}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
+.band+.band{padding-top:0}
+.wrap{max-width:1280px;margin:0 auto}
+.lede{font-size:18px;color:var(--mute);max-width:64ch;margin:0}
+.intro{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px clamp(24px,4vw,56px);align-items:end}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--ink)}
+.figs div{border-bottom:1px solid var(--line);padding:10px 14px 10px 0}
+.figs b{display:block;font:700 30px/1.1 Archivo,sans-serif;letter-spacing:-.02em}
+.figs span{color:var(--mute);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--line);margin-bottom:14px}
+.bar .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar .lab{font-size:13px;color:var(--mute);font-weight:600;margin-right:2px}
+.chip{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:3px 11px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.chip[aria-pressed=false]{background:transparent;color:var(--mute);text-decoration:line-through;text-decoration-color:var(--mute)}
+.chip small{color:var(--mute);font-variant-numeric:tabular-nums}
+input[type=search]{font:inherit;font-size:15px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:230px;max-width:100%}
+.mk{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0/.25)}
+.mk.fort{background:var(--fort);border-radius:2px;transform:rotate(45deg);width:12px;height:12px}
+.mk.settle{background:var(--settle)}.mk.burial{background:var(--burial)}.mk.other{background:var(--other)}
+.mk.model{background:transparent;border:2.5px solid #191c1a;box-shadow:0 0 0 1.5px #fff}
+.mk.aoi{border-radius:0;background:transparent;border:2px dashed #191c1a;box-shadow:none}
+.top{display:flex;gap:clamp(16px,2.5vw,32px);align-items:flex-start}
+.mapcol{flex:0 1 auto;width:min(100%,calc((100vh - 40px) * var(--ar,.78)))}
+.top .card{flex:1 1 300px}
+.map{position:relative;border:1px solid var(--line);background:#f2f2f0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;max-height:calc(100vh - 40px)}
+.map.drag{cursor:grabbing}
+.stage{position:absolute;inset:0;transform-origin:0 0}
+.stage img{width:100%;height:100%;display:block;pointer-events:none}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.p{position:absolute;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 .5px rgb(0 0 0/.35);transform:scale(var(--k,1));cursor:pointer;padding:0}
+.p::after{content:"";position:absolute;inset:-7px}
+.p.fort{background:var(--fort);border-radius:2px;width:12px;height:12px;margin:-6px 0 0 -6px;transform:scale(var(--k,1)) rotate(45deg);z-index:3}
+.p.fort.hill{width:15px;height:15px;margin:-7.5px 0 0 -7.5px;border-width:2px;box-shadow:0 0 0 1px #191c1a}
+.p.settle{background:var(--settle);z-index:2}.p.burial{background:var(--burial);z-index:2}.p.other{background:var(--other);z-index:1}
+.p.sel{outline:3px solid #191c1a;outline-offset:2px;z-index:6}
+.m{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2.5px solid #191c1a;box-shadow:0 0 0 1.5px #fff,inset 0 0 0 1.5px #fff;transform:scale(var(--k,1));z-index:4;cursor:pointer;background:transparent;padding:0}
+.m.sel{outline:3px solid #191c1a;outline-offset:2px}
+.hide{display:none}
+.tools{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px;z-index:8}
+.tools button{width:34px;height:34px;font:700 18px Archivo,sans-serif;border:1px solid #c9cdca;background:#fff;color:#191c1a;border-radius:5px;cursor:pointer}
+.scale{position:absolute;left:10px;bottom:10px;font-size:13px;color:#191c1a;background:rgb(255 255 255/.88);padding:2px 6px;z-index:8}
+.scale i{display:block;height:5px;border:2px solid #191c1a;border-top:0;margin-bottom:2px}
+.tip{position:absolute;z-index:9;pointer-events:none;background:#191c1a;color:#fff;font-size:13px;line-height:1.3;padding:4px 8px;border-radius:4px;max-width:260px;transform:translate(-50%,calc(-100% - 12px))}
+.card{border:1px solid var(--line);background:var(--panel);padding:16px 18px;position:sticky;top:16px}
+.card h3 a{text-decoration:none}.card h3 a:hover{text-decoration:underline}
+.card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:10px 0 0;font-size:15px}
+.card dt{color:var(--mute);font-size:13px;padding-top:2px}.card dd{margin:0}
+.card .hint{color:var(--mute);font-size:15px}
+.card .go{display:inline-block;margin-top:12px;font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin:10px 0 0}
+.key span{display:inline-flex;gap:7px;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--ink);padding:6px 10px 6px 0}
+td{border-bottom:1px solid var(--line);padding:7px 10px 7px 0;vertical-align:top}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td{overflow-wrap:anywhere}
+.two>div{overflow-x:auto}
+td a{font-weight:600;text-decoration:none}td a:hover{text-decoration:underline}
+tr.rowsel td{background:var(--panel)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px)}
+.scroll{max-height:620px;overflow:auto;border-bottom:1px solid var(--line)}
+.scroll th{position:sticky;top:0;background:var(--bg)}
+.note{font-size:14px;color:var(--mute)}
+.ok{color:light-dark(#2b6a3e,#6fc28a);font-weight:600}
+footer{font-size:14px;color:var(--mute)}
+@media (max-width:900px){.intro,.two{grid-template-columns:minmax(0,1fr)}.top{flex-direction:column}.mapcol{width:100%}.top .card{position:static;flex:none;width:100%}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap intro">
+  <div>
+    <h1>Early monuments of the Eifelkreis Bitburg-Prüm</h1>
+    <p class="lede">Every object that the Kulturdatenbank Region Trier dates from prehistory to the Celtic and Roman period, mapped across the district. The 50 sites from our laser-scan hillfort survey around Prüm are drawn on top as black rings.</p>
+  </div>
+  <div class="figs" id="figs"></div>
+</div></header>
+
+<section class="band" aria-label="Map"><div class="wrap">
+  <div class="bar" role="group" aria-label="Filters">
+    <div class="grp" id="fgrp"><span class="lab">Type</span></div>
+    <div class="grp" id="fep"><span class="lab">Period</span></div>
+    <div class="grp"><span class="lab">Overlay</span>
+      <button class="chip" id="tmodel" aria-pressed="true"><i class="mk model"></i>Survey sites <small>50</small></button>
+      <button class="chip" id="taoi" aria-pressed="true"><i class="mk aoi"></i>Survey area</button></div>
+    <input type="search" id="q" placeholder="Search name or place" aria-label="Search name or place">
+  </div>
+  <div class="top">
+    <div class="mapcol">
+      <div class="map" id="map">
+        <div class="stage" id="stage">
+          <img src="base.jpg" alt="Map of the Eifelkreis Bitburg-Prüm on the 1:250 000 state overview map, faded outside the district">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" id="ov"></svg>
+        </div>
+        <div class="tools"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Reset view" style="font-size:13px">⤢</button></div>
+        <div class="scale" id="scale"><i></i>10 km</div>
+        <div class="tip hide" id="tip"></div>
+      </div>
+      <div class="key">
+        <span><i class="mk fort"></i>Fortification (larger, ringed: ring-wall, hillfort or promontory fort)</span>
+        <span><i class="mk settle"></i>Settlement</span>
+        <span><i class="mk burial"></i>Burial</span>
+        <span><i class="mk other"></i>Other</span>
+        <span><i class="mk model"></i>Survey site</span>
+      </div>
+      <p class="note" style="margin-top:6px">Drag to pan, scroll or pinch to zoom. <span id="shown"></span></p>
+    </div>
+    <aside class="card" id="card" aria-live="polite"><h3>Select a point</h3><p class="hint">Click a point on the map or a row in a table to see the entry here, with a link to its page in the Kulturdatenbank.</p></aside>
+  </div>
+</div></section>
+
+<section class="band" aria-label="Cross-check"><div class="wrap">
+  <h2>What the database says about the survey</h2>
+  <p id="xlede"></p>
+  <div class="two">
+    <div><h3>Fortifications in the survey area</h3><table id="tforts"></table></div>
+    <div><h3>Survey sites within 600 m of a listed object</h3><table id="tnear"></table>
+      <p class="note" style="margin-top:8px">A nearby entry is context, not confirmation: most are Roman finds and burials, which are common across the district.</p></div>
+  </div>
+</div></section>
+
+<section class="band" aria-label="Hillforts"><div class="wrap">
+  <h2>Hillforts in the rest of the district</h2>
+  <p id="hlede"></p>
+  <div class="scroll"><table id="thill"></table></div>
+</div></section>
+
+<section class="band" aria-label="Register"><div class="wrap">
+  <h2>Register</h2>
+  <p class="note" id="rlede"></p>
+  <div class="scroll"><table id="tall"></table></div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p>Monument data: <a href="https://kulturdb.de/">Kulturdatenbank Region Trier – kulturdb.de/</a>, retrieved through its open interface on 10 December 2026 (district Eifelkreis Bitburg-Prüm; periods Vor-/Frühgeschichte, Urnenfelderzeit, Hunsrück-Eifel-Kultur, Eisenzeit, La-Tène-Zeit, Kelten-/Römerzeit). Each entry links to its page there; images stay with the database. Positions are as published, often generalised.</p>
+  <p>Base map: Übersichtskarte 1:250 000 and administrative boundaries (DLM50), © GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, lightened and faded outside the district. Survey sites: CNN scan of the DGM1 around Prüm (see the survey report).</p>
+</div></footer>
+
+<script>
+const D=/*DATA*/null;
+const EP_EN=["Prehistory / early history","Urnfield period","Hunsrück-Eifel culture","Iron Age","La Tène period","Celtic / Roman period"];
+const GRP={fort:"Fortification",settle:"Settlement",burial:"Burial",other:"Other"};
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const O=D.objs, nF=O.filter(o=>o.g=="fort").length, nH=O.filter(o=>o.hill).length;
+$("#figs").innerHTML=`<div><b class="num">${O.length}</b><span>listed objects, six periods</span></div><div><b class="num">${nF}</b><span>fortifications, ${nH} of them hillforts of some kind</span></div><div><b class="num">${D.n_aoi}</b><span>objects inside the 20 × 20 km survey area</span></div><div><b class="num">${new Set(D.aoi_forts.filter(f=>f.d<300).map(f=>f.rank)).size} of 3</b><span>listed hillforts there, ranked #1–#3 by the survey</span></div>`;
+const map=$("#map"), stage=$("#stage");
+map.style.aspectRatio=D.aspect;document.documentElement.style.setProperty("--ar",D.aspect);
+// overlays: district outline + survey area
+const ov=$("#ov"), [a0,a1]=D.aoi;
+ov.innerHTML=D.outline.map(d=>`<path d="${d}" fill="none" stroke="#191c1a" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`).join("")+
+ `<rect id="aoir" x="${a0[0]}" y="${a0[1]}" width="${a1[0]-a0[0]}" height="${a1[1]-a0[1]}" fill="none" stroke="#191c1a" stroke-width="1.6" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>`;
+// points
+const frag=document.createDocumentFragment();
+O.forEach((o,i)=>{const b=document.createElement("button");b.className=`p ${o.g}${o.hill?" hill":""}`;b.style.left=o.xy[0]+"%";b.style.top=o.xy[1]+"%";
+  b.setAttribute("aria-label",`${o.t}, ${o.o}`);b.dataset.i=i;o.el=b;frag.appendChild(b)});
+D.sites.forEach((s,i)=>{const b=document.createElement("button");b.className="m";b.style.left=s.xy[0]+"%";b.style.top=s.xy[1]+"%";
+  b.setAttribute("aria-label",`Survey site ${s.rank}: ${s.name}`);b.dataset.s=i;s.el=b;frag.appendChild(b)});
+stage.appendChild(frag);
+// filters
+const onG=new Set(Object.keys(GRP)), onE=new Set(D.epochs.map((_,i)=>i));
+const cnt=(f)=>O.filter(f).length;
+$("#fgrp").insertAdjacentHTML("beforeend",Object.entries(GRP).map(([k,v])=>`<button class="chip" data-g="${k}" aria-pressed="true"><i class="mk ${k}"></i>${v} <small>${cnt(o=>o.g==k)}</small></button>`).join(""));
+$("#fep").insertAdjacentHTML("beforeend",EP_EN.map((v,i)=>`<button class="chip" data-e="${i}" aria-pressed="true" title="${esc(D.epochs[i])}">${v} <small>${cnt(o=>o.ep==i)}</small></button>`).join(""));
+let q="";
+const vis=o=>onG.has(o.g)&&onE.has(o.ep)&&(!q||(o.t+" "+o.o+" "+o.a+" "+o.k).toLowerCase().includes(q));
+function apply(){let n=0;O.forEach(o=>{const v=vis(o);o.el.classList.toggle("hide",!v);n+=v});
+  $("#shown").textContent=`${n} of ${O.length} objects shown.`;renderAll()}
+document.querySelectorAll(".chip[data-g],.chip[data-e]").forEach(c=>c.onclick=()=>{const on=c.getAttribute("aria-pressed")=="true";c.setAttribute("aria-pressed",!on);
+  const set=c.dataset.g?onG:onE, key=c.dataset.g??+c.dataset.e;on?set.delete(key):set.add(key);apply()});
+$("#tmodel").onclick=e=>{const on=e.currentTarget.getAttribute("aria-pressed")=="true";e.currentTarget.setAttribute("aria-pressed",!on);D.sites.forEach(s=>s.el.classList.toggle("hide",on))};
+$("#taoi").onclick=e=>{const on=e.currentTarget.getAttribute("aria-pressed")=="true";e.currentTarget.setAttribute("aria-pressed",!on);$("#aoir").style.display=on?"none":""};
+$("#q").oninput=e=>{q=e.target.value.trim().toLowerCase();apply()};
+// pan & zoom
+let z=1,tx=0,ty=0;
+function clamp(){const w=map.clientWidth,h=map.clientHeight;tx=Math.min(0,Math.max(w-w*z,tx));ty=Math.min(0,Math.max(h-h*z,ty))}
+function draw(){clamp();stage.style.transform=`translate(${tx}px,${ty}px) scale(${z})`;stage.style.setProperty("--k",(1/Math.pow(z,.75)).toFixed(3));
+  const km=map.clientWidth*z/(D.kmw);const opts=[1,2,5,10,20];const L=opts.find(k=>k*km>=70)||20;const s=$("#scale");s.firstChild.style.width=(L*km)+"px";s.lastChild.textContent=L+" km"}
+function zoomAt(f,cx,cy){const nz=Math.min(12,Math.max(1,z*f));tx=cx-(cx-tx)*nz/z;ty=cy-(cy-ty)*nz/z;z=nz;draw()}
+map.addEventListener("wheel",e=>{e.preventDefault();const r=map.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+const ptr=new Map();let moved=0,pinch=0;
+map.addEventListener("pointerdown",e=>{if(e.target.closest(".tools"))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;map.setPointerCapture(e.pointerId);map.classList.add("drag")});
+map.addEventListener("pointermove",e=>{if(!ptr.has(e.pointerId)){hover(e);return}const p=ptr.get(e.pointerId);
+  if(ptr.size==2){const [A,B]=[...ptr.values()];const d0=Math.hypot(A[0]-B[0],A[1]-B[1]);ptr.set(e.pointerId,[e.clientX,e.clientY]);const [C,E]=[...ptr.values()];
+    const d1=Math.hypot(C[0]-E[0],C[1]-E[1]);const r=map.getBoundingClientRect();zoomAt(d1/d0,(C[0]+E[0])/2-r.left,(C[1]+E[1])/2-r.top);moved+=9;return}
+  const dx=e.clientX-p[0],dy=e.clientY-p[1];moved+=Math.abs(dx)+Math.abs(dy);tx+=dx;ty+=dy;ptr.set(e.pointerId,[e.clientX,e.clientY]);draw()});
+const up=e=>{ptr.delete(e.pointerId);if(!ptr.size)map.classList.remove("drag")};
+map.addEventListener("pointerup",e=>{const t=document.elementFromPoint(e.clientX,e.clientY);up(e);
+  if(moved<6&&t){if(t.dataset.i)pick(+t.dataset.i,false);else if(t.dataset.s)pickSite(+t.dataset.s)}});
+map.addEventListener("pointercancel",up);map.addEventListener("pointerleave",()=>$("#tip").classList.add("hide"));
+$("#zin").onclick=()=>zoomAt(1.6,map.clientWidth/2,map.clientHeight/2);$("#zout").onclick=()=>zoomAt(1/1.6,map.clientWidth/2,map.clientHeight/2);$("#zreset").onclick=()=>{z=1;tx=ty=0;draw()};
+window.addEventListener("resize",draw);
+function hover(e){const t=e.target, tip=$("#tip");let s="";
+  if(t.dataset.i){const o=O[+t.dataset.i];s=`<b>${esc(o.t)}</b><br>${esc(o.a||o.k)} · ${esc(EP_EN[o.ep])}`}
+  else if(t.dataset.s){const m=D.sites[+t.dataset.s];s=`<b>Survey #${m.rank}</b> ${esc(m.name)}<br>score ${m.p.toFixed(2)}`}
+  if(!s){tip.classList.add("hide");return}const r=map.getBoundingClientRect(),b=t.getBoundingClientRect();
+  tip.innerHTML=s;tip.style.left=Math.min(r.width-130,Math.max(130,b.left+b.width/2-r.left))+"px";tip.style.top=(b.top-r.top)+"px";tip.classList.remove("hide")}
+function center(xy){if(z<2.5)z=2.5;tx=map.clientWidth/2-xy[0]/100*map.clientWidth*z;ty=map.clientHeight/2-xy[1]/100*map.clientHeight*z;draw()}
+let selEl=null;function mark(el){selEl?.classList.remove("sel");selEl=el;el?.classList.add("sel")}
+const near=(xy,n)=>D.sites.map(s=>[Math.hypot(s.xy[0]-xy[0],(s.xy[1]-xy[1])/D.aspect)*D.kmw/100,s]).sort((a,b)=>a[0]-b[0])[0];
+function pick(i,go){const o=O[i];mark(o.el);if(go){o.el.classList.remove("hide");center(o.xy);map.scrollIntoView({behavior:"smooth",block:"center"})}
+  const [dk,s]=near(o.xy);
+  $("#card").innerHTML=`<h3><a href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.t)}</a></h3><dl>
+  <dt>Place</dt><dd>${esc(o.o)}</dd><dt>Type</dt><dd>${esc(o.a||"–")}<br><span class="note">${esc(o.k)}</span></dd>
+  <dt>Period</dt><dd>${esc(EP_EN[o.ep])}<br><span class="note">${esc(D.epochs[o.ep])}${o.z?" · "+esc(o.z):""}</span></dd>
+  <dt>Survey</dt><dd>${dk<0.6?`Site #${s.rank} (${esc(s.name)}), ${Math.round(dk*1000)} m away, score ${s.p.toFixed(2)}`:o.inaoi?"Inside the survey area, no survey site nearby":"Outside the survey area"}</dd></dl>
+  <a class="go" href="${esc(o.u)}" target="_blank" rel="noopener">Open in Kulturdatenbank ↗</a>`}
+function pickSite(i){const s=D.sites[i];mark(s.el);const n=s.near?O[s.near.i]:null;
+  $("#card").innerHTML=`<h3>Survey site #${s.rank}</h3><p style="margin:0">${esc(s.name)}</p><dl><dt>Score</dt><dd>${s.p.toFixed(3)}</dd>
+  <dt>Review</dt><dd>${{fort:"Known fort",possible:"Possible",no:"No",unlabelled:"Not reviewed"}[s.label]||esc(s.label)}</dd>
+  <dt>Nearest entry</dt><dd>${n?`<a href="${esc(n.u)}" target="_blank" rel="noopener">${esc(n.t)}</a>, ${s.near.d} m<br><span class="note">${esc(n.a||n.k)} · ${esc(EP_EN[n.ep])}</span>`:"none within 600 m"}</dd></dl>`}
+// tables
+const row=(o,i,extra="")=>`<tr data-i="${i}"><td><a href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.t)}</a></td><td>${esc(o.o)}</td><td>${esc(o.a||o.k)}</td><td>${esc(EP_EN[o.ep])}</td>${extra}</tr>`;
+const head=(c)=>`<thead><tr>${c.map(x=>typeof x=="string"?`<th>${x}</th>`:`<th class="r">${x[0]}</th>`).join("")}</tr></thead>`;
+$("#tforts").innerHTML=head(["Entry","Place","Type",["Survey site",1]])+"<tbody>"+D.aoi_forts.map(f=>{const o=O[f.i];
+  return `<tr data-i="${f.i}"><td><a href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.t)}</a><br><span class="note">${esc(EP_EN[o.ep])}</span></td><td>${esc(o.o)}</td><td>${esc(o.a)}</td><td class="r">${f.d<300?`<span class="ok">#${f.rank}</span>, ${f.d} m<br><span class="note">score ${f.p.toFixed(2)}</span>`:"–"}</td></tr>`}).join("")+"</tbody>";
+const nearS=D.sites.filter(s=>s.near);
+$("#tnear").innerHTML=head([["#",1],"Survey site","Nearest entry",["Dist.",1]])+"<tbody>"+nearS.map(s=>{const o=O[s.near.i];
+  return `<tr data-s="${D.sites.indexOf(s)}"><td class="r">${s.rank}</td><td>${esc(s.name)}<br><span class="note">score ${s.p.toFixed(2)}</span></td><td><a href="${esc(o.u)}" target="_blank" rel="noopener">${esc(o.t)}</a><br><span class="note">${esc(o.a||o.k)} · ${esc(EP_EN[o.ep])}</span></td><td class="r">${s.near.d} m</td></tr>`}).join("")+"</tbody>";
+const found=D.aoi_forts.filter(f=>f.d<300), ranks=[...new Set(found.map(f=>f.rank))].sort((a,b)=>a-b);
+$("#xlede").innerHTML=`The database lists ${D.n_aoi} early objects inside the 20 × 20 km survey area. ${D.aoi_forts.length} entries are fortifications, and they describe ${ranks.length} places: the ring-wall in the Tettenbusch near Prüm, the Altburg promontory fort near Hersdorf, and the Burgring at Weinsheim. <span class="ok">The survey ranked these as its sites #${ranks.join(", #")}</span>, so no listed fortification in the area was missed. ${nearS.length-ranks.length} further survey sites lie within 600 m of some listed object.`;
+const hill=O.map((o,i)=>[o,i]).filter(([o])=>o.hill&&!o.inaoi).sort((a,b)=>a[0].a.localeCompare(b[0].a)||a[0].o.localeCompare(b[0].o));
+$("#hlede").innerHTML=`${hill.length} ring-walls, hillforts, promontory forts, cross-dykes and earthworks lie outside the survey area. They are the obvious test set if the scan is extended to the whole district: each is a known site the model has not yet seen.`;
+$("#thill").innerHTML=head(["Entry","Place","Type","Period"])+"<tbody>"+hill.map(([o,i])=>row(o,i)).join("")+"</tbody>";
+function renderAll(){const L=O.map((o,i)=>[o,i]).filter(([o])=>vis(o));
+  $("#rlede").textContent=`${L.length} entries match the filters above, sorted by place.`;
+  $("#tall").innerHTML=head(["Entry","Place","Type","Period"])+"<tbody>"+L.sort((a,b)=>a[0].o.localeCompare(b[0].o)||a[0].t.localeCompare(b[0].t)).map(([o,i])=>row(o,i)).join("")+"</tbody>"}
+document.addEventListener("click",e=>{if(e.target.closest("a"))return;const tr=e.target.closest("tr[data-i],tr[data-s]");if(!tr)return;
+  if(tr.dataset.i)pick(+tr.dataset.i,true);else{const s=D.sites[+tr.dataset.s];pickSite(+tr.dataset.s);center(s.xy);map.scrollIntoView({behavior:"smooth",block:"center"})}});
+apply();draw();
+</script>
+</body>
+</html>
