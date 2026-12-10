@@ -6,3 +6,4 @@ pyproj>=3.6
 shapely>=2.0
 matplotlib>=3.8
 torch>=2.2
+osmium>=3.6

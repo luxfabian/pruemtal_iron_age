@@ -1,0 +1,36 @@
+id,rank,e,n,label,reasons,note
+r1,1,322793.0,5554471.0,no,,Golf course
+r4,4,306521.0,5559463.0,no,road,
+r5,5,322073.0,5564215.0,no,natural,
+r6,6,318473.0,5563543.0,no,other,
+r7,7,316985.0,5560855.0,no,settlement,
+r9,9,316121.0,5560471.0,no,castle,
+r10,10,324521.0,5556823.0,no,other,
+r11,11,316217.0,5565943.0,fort,,
+r12,12,309449.0,5573383.0,no,settlement,
+r13,13,320969.0,5567047.0,no,settlement,
+r15,15,316601.0,5565991.0,no,natural,
+r16,16,325577.0,5571559.0,no,field|natural,
+r17,17,319097.0,5561911.0,no,other,"Unusual, but not a fort"
+r18,18,306377.0,5554711.0,no,settlement,
+r19,19,316121.0,5565799.0,fort,,
+r20,20,323993.0,5567623.0,no,military,Burg Hartelstein
+r21,21,313001.0,5560375.0,no,natural,
+r23,23,319577.0,5564503.0,possible,,"Feature is faint, but might be a candidate "
+r24,24,322457.0,5562727.0,no,quarry,
+r25,25,322073.0,5565511.0,no,other,"Unusual, but not a fort"
+r26,26,324857.0,5570839.0,possible,,
+r27,27,306281.0,5572903.0,no,natural,
+r28,28,311849.0,5558503.0,no,settlement,
+r29,29,318473.0,5558935.0,no,,
+r30,30,322361.0,5562871.0,no,quarry,
+r31,31,313433.0,5558791.0,no,natural,
+r32,32,325673.0,5565415.0,no,settlement,
+r33,33,317081.0,5565367.0,no,natural,
+r34,34,323561.0,5560327.0,possible,,
+r35,35,318569.0,5560279.0,no,field,
+r36,36,310745.0,5557495.0,no,settlement,
+r37,37,318857.0,5563207.0,no,settlement|field,
+r38,38,309737.0,5573095.0,no,natural,
+r39,39,322025.0,5570167.0,no,natural,
+r40,40,322649.0,5554567.0,no,road,

@@ -1,0 +1,232 @@
+"""Cross-check candidates with OpenStreetMap (© OpenStreetMap contributors, ODbL).
+
+Downloads, via the Overpass API, everything near the AOI that can explain a
+candidate: archaeological sites / castles / forts (possible positives), military
+remains incl. Westwall, quarries, roads/tracks and railways (known false-positive
+sources). Each candidate gets the nearest feature of each class.
+
+    python -m pruemtal.osm            # read data/osm/rlp.osm.pbf (Geofabrik) and annotate
+
+Source: the Geofabrik Rheinland-Pfalz extract (download.geofabrik.de) if present,
+otherwise the Overpass API.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import math
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+import numpy as np
+from pyproj import Transformer
+
+from . import aoi
+
+ENDPOINTS = ["https://overpass-api.de/api/interpreter",
+             "https://overpass.private.coffee/api/interpreter"]
+CACHE = Path("data/osm")
+UA = "pruemtal-iron-age research script (archaeological LiDAR prospection)"
+
+QUERIES = {
+    "heritage": """
+      nwr["historic"~"^(archaeological_site|castle|fort|ruins|citywalls|tumulus|earthworks)$"]({bb});
+      nwr["site_type"~"fortification|hillfort|ringwall"]({bb});
+      nwr["fortification_type"]({bb});
+      nwr["name"~"([Rr]ingwall|[Bb]urgring|[Ww]allburg|[Ss]chanze|[Aa]ltburg|[Bb]urgwall|[Kk]eltisch)"]({bb});
+    """,
+    "military": """
+      nwr["military"]({bb});
+      nwr["historic"~"bunker|battlefield|tank_trap|memorial"]({bb});
+      nwr["barrier"~"tank_trap|dragons_teeth"]({bb});
+      nwr["bunker_type"]({bb});
+    """,
+    "quarry": """
+      nwr["landuse"="quarry"]({bb});
+      nwr["man_made"~"mineshaft|adit|spoil_heap"]({bb});
+      nwr["historic"="mine"]({bb});
+    """,
+    "road": """way["highway"]({bb});""",
+    "railway": """way["railway"]({bb});""",
+}
+
+
+def bbox(margin_m=1500):
+    x0, y0, x1, y1 = aoi.aoi_bounds()
+    t = Transformer.from_crs(aoi.CRS, "EPSG:4326", always_xy=True)
+    lons, lats = t.transform([x0 - margin_m, x1 + margin_m, x0 - margin_m, x1 + margin_m],
+                             [y0 - margin_m, y0 - margin_m, y1 + margin_m, y1 + margin_m])
+    return f"{min(lats):.5f},{min(lons):.5f},{max(lats):.5f},{max(lons):.5f}"
+
+
+def fetch(name):
+    CACHE.mkdir(parents=True, exist_ok=True)
+    f = CACHE / f"{name}.json"
+    if f.exists():
+        return json.loads(f.read_text())
+    q = f"[out:json][timeout:180];({QUERIES[name].format(bb=bbox())});out tags geom;"
+    last = None
+    for ep in ENDPOINTS:
+        for attempt in range(3):
+            try:
+                req = urllib.request.Request(ep, data=urllib.parse.urlencode({"data": q}).encode(),
+                                             headers={"User-Agent": UA})
+                with urllib.request.urlopen(req, timeout=240) as r:
+                    d = json.loads(r.read())
+                f.write_text(json.dumps(d))
+                return d
+            except Exception as exc:
+                last = exc
+                time.sleep(10 * (attempt + 1))
+    raise RuntimeError(f"Overpass failed for {name}: {last}")
+
+
+_to_utm = Transformer.from_crs("EPSG:4326", aoi.CRS, always_xy=True)
+
+
+def element_points(el):
+    """All vertices (UTM) of an element; nodes give one point."""
+    if el["type"] == "node":
+        pts = [(el["lon"], el["lat"])]
+    elif "geometry" in el:
+        pts = [(g["lon"], g["lat"]) for g in el["geometry"] if g]
+    elif "members" in el:
+        pts = [(g["lon"], g["lat"]) for m in el["members"] for g in m.get("geometry", []) if g]
+    else:
+        pts = []
+    if not pts:
+        return np.zeros((0, 2))
+    x, y = _to_utm.transform(*zip(*pts))
+    return np.column_stack([x, y])
+
+
+def densify(p, step=10.0):
+    """Points every `step` m along a polyline, so distances to long ways are right."""
+    if len(p) < 2:
+        return p
+    out = [p[:1]]
+    for a, b in zip(p[:-1], p[1:]):
+        n = max(1, int(math.hypot(*(b - a)) / step))
+        t = np.linspace(0, 1, n + 1)[1:, None]
+        out.append(a + t * (b - a))
+    return np.vstack(out)
+
+
+def describe(tags):
+    keys = ("name", "historic", "site_type", "fortification_type", "military", "bunker_type",
+            "barrier", "landuse", "highway", "railway", "tracktype")
+    return "; ".join(f"{k}={tags[k]}" for k in keys if k in tags)
+
+
+PBF = CACHE / "rlp.osm.pbf"
+
+
+def classify(tags):
+    """Layer a tagged OSM object belongs to, or None (mirrors QUERIES)."""
+    g = tags.get
+    import re
+    if (g("historic") in ("archaeological_site", "castle", "fort", "ruins", "citywalls", "tumulus", "earthworks")
+            or re.search("fortification|hillfort|ringwall", g("site_type", "")) or "fortification_type" in tags
+            or re.search("[Rr]ingwall|[Bb]urgring|[Ww]allburg|[Ss]chanze|[Aa]ltburg|[Bb]urgwall|[Kk]eltisch", g("name", ""))):
+        return "heritage"
+    if ("military" in tags or re.search("bunker|battlefield|tank_trap", g("historic", ""))
+            or g("barrier") in ("tank_trap", "dragons_teeth") or "bunker_type" in tags):
+        return "military"
+    if g("landuse") == "quarry" or g("man_made") in ("mineshaft", "adit", "spoil_heap") or g("historic") == "mine":
+        return "quarry"
+    if "railway" in tags:
+        return "railway"
+    if "highway" in tags:
+        return "road"
+    return None
+
+
+def read_pbf():
+    """Elements in the AOI (+ margin) from the Geofabrik extract, in Overpass-like dicts."""
+    import osmium
+    lat0, lon0, lat1, lon1 = map(float, bbox().split(","))
+    inside = lambda lon, lat: lat0 <= lat <= lat1 and lon0 <= lon <= lon1
+    out = {k: [] for k in QUERIES}
+
+    class H(osmium.SimpleHandler):
+        def node(self, n):
+            if n.tags and inside(n.location.lon, n.location.lat):
+                t = dict(n.tags); k = classify(t)
+                if k:
+                    out[k].append(dict(type="node", id=n.id, lon=n.location.lon, lat=n.location.lat, tags=t))
+
+        def way(self, w):
+            if not w.tags:
+                return
+            t = dict(w.tags); k = classify(t)
+            if not k:
+                return
+            try:
+                geom = [dict(lon=nd.location.lon, lat=nd.location.lat) for nd in w.nodes]
+            except osmium.InvalidLocationError:
+                return
+            if any(inside(g["lon"], g["lat"]) for g in geom):
+                out[k].append(dict(type="way", id=w.id, geometry=geom, tags=t))
+
+    H().apply_file(str(PBF), locations=True)
+    return {k: {"elements": v} for k, v in out.items()}
+
+
+def load_layers():
+    layers = {}
+    pbf = read_pbf() if PBF.exists() else None
+    for name in QUERIES:
+        d = pbf[name] if pbf else fetch(name)
+        pts, ids = [], []
+        feats = []
+        for el in d.get("elements", []):
+            p = element_points(el)
+            if len(p) == 0:
+                continue
+            if el["type"] != "node" and name in ("road", "railway"):
+                p = densify(p)
+            feats.append(dict(id=f"{el['type']}/{el['id']}", tags=el.get("tags", {}), pts=p))
+            pts.append(p); ids += [len(feats) - 1] * len(p)
+        layers[name] = (feats, np.vstack(pts) if pts else np.zeros((0, 2)), np.array(ids, int))
+        print(f"  {name}: {len(feats)} features", flush=True)
+    return layers
+
+
+def nearest(layer, e, n):
+    feats, P, ids = layer
+    if len(P) == 0:
+        return math.inf, None
+    d = np.hypot(P[:, 0] - e, P[:, 1] - n)
+    i = int(d.argmin())
+    return float(d[i]), feats[ids[i]]
+
+
+def annotate(csv_in, csv_out, layers, radius=250.0):
+    rows = list(csv.DictReader(open(csv_in)))
+    for r in rows:
+        e, n = float(r["e"]), float(r["n"])
+        for name in QUERIES:
+            d, f = nearest(layers[name], e, n)
+            r[f"osm_{name}_m"] = round(d) if d < math.inf else ""
+            r[f"osm_{name}"] = describe(f["tags"]) if (f and d <= radius) else ""
+    with open(csv_out, "w", newline="") as fh:
+        w = csv.DictWriter(fh, list(rows[0].keys())); w.writeheader(); w.writerows(rows)
+    return rows
+
+
+def main():
+    print("Overpass bbox", bbox(), flush=True)
+    layers = load_layers()
+    heritage = layers["heritage"][0]
+    print("\nmapped heritage features in the AOI (centroid, description):")
+    for f in heritage:
+        c = f["pts"].mean(0)
+        print(f"  E {c[0]:.0f} N {c[1]:.0f}  {f['id']}  {describe(f['tags'])}")
+    rows = annotate("output/cnn_candidates.csv", "output/cnn_candidates_osm.csv", layers)
+    print(f"\nannotated {len(rows)} CNN candidates -> output/cnn_candidates_osm.csv")
+
+
+if __name__ == "__main__":
+    main()
