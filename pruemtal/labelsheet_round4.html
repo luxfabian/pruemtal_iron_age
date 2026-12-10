@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ring wall candidates – round 4</title>
+<meta name="claude:search" content="A labelling sheet for LiDAR terrain candidates of possible Iron Age ring walls and hillforts. Each card shows a hillshade, a local relief image and a wider context map; the reviewer marks it as fortification, possible or not, picks the kind of false positive and adds a note. Looks like an archaeological survey register with large terrain images and big keyboard-driven buttons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a field archaeologist's survey register – calm, exact, built for fast repeated decisions.
+   IDEA: the record card of a site inventory: one large terrain plate per card, verdict stamped beside it.
+   PICTURE: the LiDAR plates themselves, full width; the stamp buttons are the only colour besides the ochre ring.
+   COLOUR and TYPE: paper white / night slate, ink, ochre #c98a12 (matches the plate overlay), verdict colours; Source Serif 4 titles, Inter text.
+   LAYOUT: sticky register bar with progress and filters; one card per row, plate on top, verdict and reasons below. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#12161a);--card:light-dark(#fff,#1b2127);--ink:light-dark(#1d2226,#e7e9ea);--mute:light-dark(#5d6670,#9aa4ad);--line:light-dark(#dcd8cf,#2c343c);--ochre:#c98a12;--yes:light-dark(#1f7a4d,#43b07a);--maybe:light-dark(#b06a00,#e0a23a);--no:light-dark(#9b2f2f,#e06c6c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font:600 clamp(26px,3.4vw,38px)/1.08 "Source Serif 4",Georgia,serif;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px);max-width:1280px;margin:auto}
+.lede{color:var(--mute);max-width:70ch;margin:.5em 0 0}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar .in{max-width:1280px;margin:auto;padding:10px max(4vw,14px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.prog{flex:1 1 220px;display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+.meter{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden;display:flex}
+.meter i{display:block;height:100%}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;color:inherit;cursor:pointer}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.status{font-size:13px;color:var(--mute)}
+.list{display:grid;gap:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;scroll-margin-top:80px}
+.card:focus-visible,.card.cur{outline:3px solid var(--ochre);outline-offset:2px}
+.plate{display:block;width:100%;aspect-ratio:1200/415;object-fit:cover;background:var(--line)}
+.body{padding:14px 16px 16px;display:grid;gap:12px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.meta b{color:var(--ink);font-weight:600}
+.meta a{color:inherit}
+.verdict{display:flex;flex-wrap:wrap;gap:8px}
+.v{min-height:44px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--line);background:transparent;font-weight:600;font-size:15px}
+.v kbd{font:500 12px Inter,sans-serif;opacity:.6;margin-left:6px}
+.v[data-v=fort][aria-pressed=true]{background:var(--yes);border-color:var(--yes);color:#fff}
+.v[data-v=possible][aria-pressed=true]{background:var(--maybe);border-color:var(--maybe);color:#fff}
+.v[data-v=no][aria-pressed=true]{background:var(--no);border-color:var(--no);color:#fff}
+.reasons{display:flex;flex-wrap:wrap;gap:6px}
+.reasons .chip{font-size:13px;padding:5px 10px;min-height:32px}
+.note{width:100%;font:16px Inter,sans-serif;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--ochre);color:var(--ochre)}
+.saved{font-size:12px;color:var(--mute);min-height:1em}
+.help{font-size:13px;color:var(--mute)}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+.fallback{display:none;gap:8px;align-items:center;font-size:14px}
+@media(max-width:600px){.v{flex:1 1 30%;padding:8px}.v kbd{display:none}.bar .in{gap:8px}}
+@media(prefers-reduced-motion:no-preference){.card{transition:box-shadow .2s}.card.cur{box-shadow:0 6px 24px rgb(0 0 0/.12)}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Round 4: new sites after the Fliehburg test</h1>
+  <p class="lede">Each card is a 320 m window that the CNN, trained on synthetic Willwerath-style oval walls, rated highly somewhere in the 20 × 20 km DGM1 block around Prüm. This list comes from a model retrained on all three labelling rounds. It found the Altburg/Fliehburg at rank 10 without ever having seen it, so it does generalise beyond oval ring walls. These are the 50 highest-scoring sites you have not seen yet. Sites that OpenStreetMap shows inside a village, next to 3 or more buildings or along a real road are already left out, as are golf courses, quarries and railway lines. Each card lists the mapped road, track and building counts around it. The ochre cross marks the window centre; a ring may sit anywhere in the 400 m view. Mark each card, and for anything that is not a fort, say what it is: that teaches the classifier the false-positive classes.</p>
+  <p class="help">Keys: <b>J</b>/<b>K</b> next/previous card, <b>1</b> fortification, <b>2</b> possible, <b>3</b> not a fort, <b>N</b> note. Labels save as you click.</p>
+</header>
+<div class="bar"><div class="in">
+  <div class="prog"><span id="count">0 / 0</span><div class="meter" id="meter"></div></div>
+  <div class="filters" id="filters"></div>
+  <span class="status" id="status">Connecting to label store…</span>
+  <span class="fallback" id="fallback"><button class="chip" id="copy">Copy labels as JSON</button></span>
+</div></div>
+<main class="band"><div class="list" id="list"><div class="empty">Loading candidates…</div></div></main>
+<footer class="band help">Terrain: DGM1 © GeoBasis-DE / LVermGeoRP 2025, Datenlizenz Deutschland – Namensnennung 2.0. Candidates from the pruemtal_iron_age CNN scan; ranks are CNN ranks over the whole block. Map features: © OpenStreetMap contributors, ODbL.</footer>
+<script>
+{
+const REASONS=[["quarry","Quarry / mining"],["settlement","Building / settlement"],["road","Road / track"],["railway","Railway"],["field","Field boundary / terrace"],["natural","Natural (rock, slope, gully)"],["military","Military / Westwall"],["castle","Castle / other earthwork"],["other","Other"]];
+const VERDICTS=[["fort","Fortification","1"],["possible","Possible","2"],["no","Not a fort","3"]];
+const FILTERS=[["all","All"],["open","Unlabelled"],["fort","Fortification"],["possible","Possible"],["no","Not a fort"]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s);
+let items=[],labels={},filter="all",cur=0,db=null,local=false;
+try{labels=JSON.parse(localStorage.getItem("ringLabels4")||"{}")}catch(e){}
+
+function card(it){
+  const L=labels[it.id]||{};
+  const spot='';
+  return `<article class="card" tabindex="-1" id="c-${esc(it.id)}" data-id="${esc(it.id)}">
+  <img class="plate" loading="lazy" src="${esc(it.img)}" alt="Hillshade, local relief and context for candidate rank ${it.rank}">
+  <div class="body">
+   <div class="meta"><span>Rank <b>${it.rank}</b> ${spot}</span><span>CNN p <b>${it.score.toFixed(3)}</b></span><span>forest <b>${Math.round(it.canopy*100)} %</b></span>
+    <span><a href="https://www.openstreetmap.org/?mlat=${it.lat}&mlon=${it.lon}#map=17/${it.lat}/${it.lon}">${it.lat.toFixed(5)}, ${it.lon.toFixed(5)}</a></span><span>E ${Math.round(it.e)} N ${Math.round(it.n)}</span></div>
+   ${it.osm?`<div class="meta"><span class="tag">OSM</span><span>${esc(it.osm)}</span></div>`:""}
+   <div class="verdict">${VERDICTS.map(([v,t,k])=>`<button class="v" data-v="${v}" aria-pressed="${L.label===v}">${t}<kbd>${k}</kbd></button>`).join("")}</div>
+   <div class="reasons" aria-label="What is it?">${REASONS.map(([r,t])=>`<button class="chip" data-r="${r}" aria-pressed="${(L.reasons||[]).includes(r)}">${t}</button>`).join("")}</div>
+   <input class="note" placeholder="Note (optional): what you see, known site name, …" value="${esc(L.note||"")}">
+   <div class="saved"></div>
+  </div></article>`;
+}
+function visible(){return items.filter(it=>{const l=(labels[it.id]||{}).label;return filter==="all"||(filter==="open"?!l:l===filter)})}
+function render(){
+  const v=visible();
+  $("#list").innerHTML=v.length?v.map(card).join(""):'<div class="empty">No cards in this view.</div>';
+  cur=Math.min(cur,Math.max(v.length-1,0));stats();
+}
+function stats(){
+  const n=items.length,c={fort:0,possible:0,no:0};
+  for(const it of items){const l=(labels[it.id]||{}).label;if(l)c[l]++}
+  const done=c.fort+c.possible+c.no;
+  $("#count").textContent=`${done} / ${n} labelled`;
+  $("#meter").innerHTML=[["fort","--yes"],["possible","--maybe"],["no","--no"]].map(([k,col])=>`<i style="width:${n?c[k]/n*100:0}%;background:var(${col})"></i>`).join("");
+  $("#filters").innerHTML=FILTERS.map(([f,t])=>{const k=f==="all"?n:f==="open"?n-done:c[f];return `<button class="chip" data-f="${f}" aria-pressed="${filter===f}">${t} ${k}</button>`}).join("");
+}
+function focusCard(i,scroll=true){
+  const cards=[...document.querySelectorAll(".card")];if(!cards.length)return;
+  cur=Math.max(0,Math.min(i,cards.length-1));
+  cards.forEach((c,j)=>c.classList.toggle("cur",j===cur));
+  if(scroll){cards[cur].scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});cards[cur].focus({preventScroll:true})}
+}
+const timers={};
+function save(id,el){
+  const L=labels[id]||{};L.at=new Date().toLocaleString("sv-SE");labels[id]=L;
+  try{localStorage.setItem("ringLabels4",JSON.stringify(labels))}catch(e){}
+  stats();
+  const s=el&&el.querySelector(".saved");
+  clearTimeout(timers[id]);
+  timers[id]=setTimeout(async()=>{
+    if(!db){if(s)s.textContent="Saved in this browser only – use Copy labels as JSON";return}
+    try{if(s)s.textContent="Saving…";await db.doc("labels/"+id).set({label:L.label||null,reasons:L.reasons||[],note:L.note||"",at:L.at});if(s)s.textContent="Saved"}
+    catch(e){if(s)s.textContent="Not saved: "+(e&&e.message?e.message:"error")+" – kept in this browser"}
+  },400);
+}
+function setVerdict(el,v){
+  const id=el.dataset.id,L=labels[id]||(labels[id]={});
+  L.label=L.label===v?null:v;
+  el.querySelectorAll(".v").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===L.label));
+  save(id,el);
+}
+$("#list").addEventListener("click",e=>{
+  const el=e.target.closest(".card");if(!el)return;
+  const cards=[...document.querySelectorAll(".card")];focusCard(cards.indexOf(el),false);
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.v)setVerdict(el,b.dataset.v);
+  if(b.dataset.r){const L=labels[el.dataset.id]||(labels[el.dataset.id]={});const r=new Set(L.reasons||[]);r.has(b.dataset.r)?r.delete(b.dataset.r):r.add(b.dataset.r);L.reasons=[...r];b.setAttribute("aria-pressed",r.has(b.dataset.r));save(el.dataset.id,el)}
+});
+$("#list").addEventListener("input",e=>{if(!e.target.classList.contains("note"))return;const el=e.target.closest(".card");const L=labels[el.dataset.id]||(labels[el.dataset.id]={});L.note=e.target.value;save(el.dataset.id,el)});
+$("#filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filter=b.dataset.f;cur=0;render()});
+document.addEventListener("keydown",e=>{
+  if(e.target.matches("input,textarea")){if(e.key==="Escape")e.target.blur();return}
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  const cards=[...document.querySelectorAll(".card")];const el=cards[cur];
+  if(e.key==="j"||e.key==="ArrowDown"&&e.shiftKey){focusCard(cur+1);e.preventDefault()}
+  else if(e.key==="k"||e.key==="ArrowUp"&&e.shiftKey){focusCard(cur-1);e.preventDefault()}
+  else if(el&&["1","2","3"].includes(e.key)){setVerdict(el,VERDICTS[+e.key-1][0]);e.preventDefault()}
+  else if(el&&e.key==="n"){el.querySelector(".note").focus();e.preventDefault()}
+});
+$("#copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(JSON.stringify(labels,null,1));$("#copy").textContent="Copied"}catch(e){$("#copy").textContent="Copy failed"}});
+
+fetch("candidates.json").then(r=>r.json()).then(d=>{items=d;render();focusCard(0,false)}).catch(()=>{$("#list").innerHTML='<div class="empty">Could not load the candidate list.</div>'});
+
+const fail=()=>{if(db)return;local=true;$("#status").textContent="Label store unavailable – labels stay in this browser";$("#fallback").style.display="flex"};
+const t=setTimeout(fail,10000);
+(async()=>{
+  try{
+    db=window.claude&&await window.claude.use("db");
+    if(!db){clearTimeout(t);fail();return}
+    db.collection("labels").onSnapshot(snap=>{
+      clearTimeout(t);
+      $("#status").textContent="Labels are saved for Claude to read";$("#fallback").style.display="none";
+      let changed=false;
+      for(const d of snap.docs){const x=d.data();const L=labels[d.id];if(!L||(x.at&&(!L.at||x.at>=L.at))){labels[d.id]={label:x.label||null,reasons:[...(x.reasons||[])],note:x.note||"",at:x.at};changed=true}}
+      if(changed&&items.length&&!document.activeElement.matches("input")){const c=cur;render();focusCard(c,false)}
+    },err=>{clearTimeout(t);db=null;fail()});
+  }catch(e){clearTimeout(t);db=null;fail()}
+})();
+}
+</script>
+</body>
+</html>

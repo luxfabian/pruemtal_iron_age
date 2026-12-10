@@ -1,14 +1,19 @@
-"""Pick round-3 labelling candidates from the v2 CNN list.
+"""Pick the next round's labelling candidates from a CNN list annotated by pruemtal.osm.
+
+Usage: python scripts/round_select.py output/cnn_v3_candidates_osm.csv 50 output/round4_input.csv
 
 Drops sites within 150 m of an earlier label, and sites the OSM layers already explain
 (golf course / pitch / quarry within 150 m, railway within 40 m). Writes
-output/round3_input.csv with an 'osm' note column for the sheet.
+the selection with an 'osm' note column for the sheet. Also drops sites ruled out by
+mapped modern use (see pruemtal.osm.ruled_out).
 """
 import csv, math, sys
 
-src = "output/cnn_v2_candidates_osm.csv"
+from pathlib import Path
+src = sys.argv[1] if len(sys.argv) > 1 else "output/cnn_v3_candidates_osm.csv"
+dst = sys.argv[3] if len(sys.argv) > 3 else "output/round_input.csv"
 rows = list(csv.DictReader(open(src)))
-lab = [(float(r["e"]), float(r["n"])) for f in ("labels/round1.csv", "labels/round2.csv")
+lab = [(float(r["e"]), float(r["n"])) for f in sorted(Path("labels").glob("round*.csv"))
        for r in csv.DictReader(open(f))]
 limit = {"quarry": 150, "railway": 40}
 keep, dropped = [], {"labelled": 0, "osm": 0}
@@ -20,11 +25,14 @@ for r in rows:
         dropped["osm"] += 1; continue
     notes = [f"{k}: {r['osm_' + k]} ({r['osm_' + k + '_m']} m)"
              for k in ("heritage", "military", "quarry", "railway") if r["osm_" + k]]
+    if r.get("road_major_m") is not None:
+        notes.append(f"within 80 m: {r['road_major_m']} m road, {r['road_minor_m']} m track/path; "
+                     f"{r['buildings']} buildings within 100 m")
     r["osm"] = "; ".join(notes)
     keep.append(r)
-n = int(sys.argv[1]) if len(sys.argv) > 1 else 50
+n = int(sys.argv[2]) if len(sys.argv) > 2 else 50
 keep = keep[:n]
-with open("output/round3_input.csv", "w", newline="") as fh:
+with open(dst, "w", newline="") as fh:
     w = csv.DictWriter(fh, list(keep[0].keys())); w.writeheader(); w.writerows(keep)
 print("dropped", dropped, "kept", len(keep), "ranks", keep[0]["rank"], "-", keep[-1]["rank"],
       "p", keep[-1]["p"][:5], "-", keep[0]["p"][:5])
