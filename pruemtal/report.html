@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prüm ring-wall survey</title>
+<meta name="claude:search" content="A survey report of ten possible and known Iron Age hillfort sites found in airborne laser scanning terrain data around Prüm in the Eifel. An overview relief map with numbered sites leads into one section per site with a shaded-relief plan, a local relief map and a table of location, terrain and review facts. Reads like an archaeological site gazetteer or survey register.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a survey report for colleagues and the heritage office
+   IDEA a site gazetteer: one register entry per site, each with its plan sheet
+   PICTURE the whole 20 km survey block in shaded relief with the ten sites numbered on it
+   COLOUR white ground, graphite ink, survey orange for new sites, forest green for known forts, ochre for possibles
+   TYPE Archivo for headings and numbers, Source Sans 3 for text
+   LAYOUT map left and the ten-site register right on a laptop; stacked map then register on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121413);--ink:light-dark(#191c1a,#e9ece9);--mute:light-dark(#5b625d,#a3aba5);--line:light-dark(#dfe3e0,#2c312e);--panel:light-dark(#f4f6f4,#1a1e1b);--new:light-dark(#d9480f,#ff7a3d);--known:light-dark(#2b6a3e,#6fc28a);--possible:light-dark(#a86f00,#e3b341)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Archivo,system-ui,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin:0 0 12px;font-weight:700;text-wrap:balance;max-width:22ch}
+h2{font-size:28px;line-height:1.1;margin:0 0 6px;font-weight:700}
+h3{font-size:19px;margin:0 0 8px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+a{color:inherit;text-underline-offset:3px}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{font-size:18px;color:var(--mute);max-width:62ch;margin:0}
+.intro{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px clamp(24px,4vw,56px);align-items:end}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid var(--ink)}
+.figs div{border-bottom:1px solid var(--line)}
+.figs div{padding:10px 14px 10px 0}
+.figs b{display:block;font:700 30px/1.1 Archivo,sans-serif;letter-spacing:-.02em}
+.figs span{color:var(--mute);font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.map{position:relative;aspect-ratio:1;border:1px solid var(--line);background:#eee;overflow:hidden}
+.map img{width:100%;height:100%;display:block}
+.pin{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 14px Archivo,sans-serif;color:#fff;border:2px solid #fff;box-shadow:0 1px 3px rgb(0 0 0/.35);text-decoration:none}
+.pin.known{background:#2b6a3e}.pin.possible{background:#a86f00}.pin.new{background:#d9480f}
+.town{position:absolute;transform:translate(-50%,-50%);font:600 14px "Source Sans 3",sans-serif;color:#191c1a;background:rgb(255 255 255/.85);padding:1px 6px;border-radius:3px}
+.town::before{content:"";display:inline-block;width:8px;height:8px;background:#191c1a;margin-right:5px;vertical-align:1px}
+.scale{position:absolute;left:12px;bottom:12px;font-size:13px;color:#191c1a;background:rgb(255 255 255/.85);padding:2px 6px}
+.scale i{display:block;height:5px;border:2px solid #191c1a;border-top:0;margin-bottom:2px}
+.north{position:absolute;right:12px;top:12px;font:700 13px Archivo,sans-serif;color:#191c1a;background:rgb(255 255 255/.85);padding:2px 7px}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin:10px 0 0}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.dot.known{background:var(--known)}.dot.possible{background:var(--possible)}.dot.new{background:var(--new)}
+.reg{width:100%;border-collapse:collapse;font-size:15px}
+.reg th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--ink);padding:6px 8px 6px 0}
+.reg td{border-bottom:1px solid var(--line);padding:8px 8px 8px 0;vertical-align:top}
+.reg td.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.reg a{text-decoration:none;font-weight:600}.reg a:hover{text-decoration:underline}
+.st{font-size:13px;font-weight:600;white-space:nowrap}.st.known{color:var(--known)}.st.possible{color:var(--possible)}.st.new{color:var(--new)}
+.site{border-top:1px solid var(--line)}
+.head{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.head .st{white-space:normal}
+.big{font:700 52px/1 Archivo,sans-serif;letter-spacing:-.03em}
+.big.known{color:var(--known)}.big.possible{color:var(--possible)}.big.new{color:var(--new)}
+.sum{font-size:17px;max-width:70ch;margin-bottom:18px}
+.body{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start}
+.plates{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+figure{margin:0}
+.plate{position:relative;border:1px solid var(--line)}
+.plate img{display:block;width:100%;height:auto}
+.plate .scale{left:8px;bottom:8px}.plate .north{right:8px;top:8px}
+.ring{position:absolute;left:50%;top:50%;width:33.3%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px dashed rgb(217 72 15/.9);border-radius:50%;pointer-events:none}
+figcaption{font-size:13px;color:var(--mute);padding-top:4px}
+.facts{width:100%;border-collapse:collapse;font-size:15px}
+.facts th{text-align:left;font-weight:400;color:var(--mute);padding:6px 12px 6px 0;border-bottom:1px solid var(--line);vertical-align:top;width:42%}
+.facts td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.nw{white-space:nowrap}
+.note{background:var(--panel);border-left:3px solid var(--mute);padding:10px 14px;font-size:15px;margin-top:14px}
+.method{background:var(--panel)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 36px}
+.cols p,.cols li{font-size:15px}
+.cols ul{padding-left:18px;margin:0}
+footer{font-size:13px;color:var(--mute)}
+@media(max-width:900px){.top,.body,.intro{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.plates{grid-template-columns:minmax(0,1fr)}.big{font-size:40px}.reg .hide{display:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap intro">
+  <div><h1>Ten hillfort sites around Prüm, from the 1 m terrain model</h1>
+  <p class="lede">A neural network scanned 20 × 20 km of LiDAR terrain around Prüm for Iron Age ring walls. The three forts already known in the area are its top three sites. The next seven are the strongest remaining sites: three that nobody has reviewed yet and four that were marked “possible” when the scan results were reviewed.</p></div>
+  <div class="figs">
+    <div><b>400 km²</b><span>bare-earth DGM1 scanned at 1–2 m</span></div>
+    <div><b>96,036</b><span>320 m windows scored by the model</span></div>
+    <div><b>260</b><span>sites labelled by hand in four rounds</span></div>
+    <div><b>3 of 3</b><span>known forts at model ranks 1–4</span></div>
+  </div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap top">
+  <div>
+    <div class="map" id="map"><img src="overview.jpg" alt="Shaded relief of the 21 km survey block around Prüm with the ten sites numbered"></div>
+    <div class="key"><span><i class="dot known"></i>Known fort</span><span><i class="dot possible"></i>Marked possible during review</span><span><i class="dot new"></i>New, not yet reviewed</span><span>Green tint: forest</span></div>
+  </div>
+  <div>
+    <h3>Site register</h3>
+    <table class="reg"><thead><tr><th>No.</th><th>Site</th><th class="hide">Status</th><th style="text-align:right">Score</th><th style="text-align:right">From Prüm</th></tr></thead><tbody id="reg"></tbody></table>
+    <p style="font-size:14px;color:var(--mute);margin-top:12px">Score: the model’s probability that a 320 m window holds a ring wall, averaged over four rotations. Sites are in model rank order. Golf courses, quarries, railways and places next to villages, buildings or public roads are left out, using OpenStreetMap.</p>
+  </div>
+</div></section>
+
+<main id="sites"></main>
+
+<section class="band method"><div class="wrap">
+  <h2>How these sites were found, and what is still open</h2>
+  <div class="cols">
+    <div><h3>Data</h3><p>LVermGeo Rheinland-Pfalz DGM1 (bare earth) and DOM1 (surface), 440 tiles of 1 km, ETRS89 / UTM 32N, heights DHHN2016. Forest is where the surface model stands more than 3 m above the ground.</p><p>Plans are 600 × 600 m: multi-direction shaded relief, and a local relief model (ground minus its 10 m smoothed surface, ±1 m; red is higher, blue lower).</p></div>
+    <div><h3>Model</h3><p>A small convolutional network was trained on synthetic oval ring walls modelled on the Burgring Willwerath, then on 260 hand-labelled sites (forts, possibles and false positives) from four labelling rounds. Held out from training, the promontory fort in the Altburgtal still came 10th of 211. The final model ranks it first.</p></div>
+    <div><h3>Limits</h3><ul><li>No outline or dimensions are measured here. Sizes given are from earlier work.</li><li>Site centres are the centre of the model’s window and can be up to about 100 m off the enclosure.</li><li>Open farmland sites are less likely: ramparts there are usually ploughed out.</li><li>New sites need a look in the field, or a check against the heritage register (GDKE Rheinland-Pfalz), before anything is claimed.</li></ul></div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">Terrain: DGM1 and DOM1 © GeoBasis-DE / LVermGeoRP 2025, Datenlizenz Deutschland – Namensnennung 2.0. Map features © OpenStreetMap contributors, ODbL. Heights in m above sea level (DHHN2016); coordinates WGS84 and ETRS89 / UTM zone 32N.</footer>
+
+<script>
+{
+const SUM={
+ 1:"A promontory fort on a rocky spur above the Altburger Bach, in OpenStreetMap as “Keltische Fliehburg”. Its defences use the crags and steep valley sides of the spur, which is why it was first labelled as natural rock. The model was not shown this site in its test run and still put it 10th.",
+ 2:"The reference site for the whole survey. An oval ring wall on a terrace step, with the interior about 1 m higher than the ground outside. Most of the wall survives as a sharp outward scarp rather than a free-standing bank. The synthetic training walls were modelled on it.",
+ 3:"A large oval ring wall on the hill north of Prüm, in OpenStreetMap as “Keltischer Ringwall im Tettenbusch”. The complete oval shows clearly in the shaded relief. The model was not shown this site in an earlier test run and still put it 3rd.",
+ 4:"New and not yet reviewed. On a forested height 2.4 km north of Prüm, about 1.5 km north of the Tettenbusch ring wall. This is the highest-scoring site after the three known forts.",
+ 5:"New and not yet reviewed. At 673 m this is the highest ground of the ten, on a mostly forested hill 6.9 km north-north-west of Prüm. Only 14 m above its surroundings, so a plateau edge or a hill on a ridge rather than an isolated summit.",
+ 6:"New and not yet reviewed. Mostly open land with low relief. Banks on farmland are often ploughed flat or are field boundaries, so this is the least likely of the new sites.",
+ 7:"Marked possible in labelling round 4. A forested hill standing almost 50 m above its surroundings, the most prominent position of the ten. That is the setting typical of Eifel hillforts.",
+ 8:"Marked possible in labelling round 2. A forested hill in the east of the survey block, 10.7 km from Prüm.",
+ 9:"Marked possible in labelling round 2, with the note “Feature is faint, but might be a candidate”. Almost level forest ground with 120 m of road nearby. A low-relief site is harder to confirm from the terrain model alone.",
+ 10:"Marked possible in labelling round 2. A rise 22 m above its surroundings, 3.1 km south-west of Prüm, mostly open land with a road nearby."};
+const ST={known:"Known fort",possible:"Possible",new:"New site"};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct=v=>Math.round(v*100)+" %";
+const osmUrl=s=>`https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lon}#map=16/${s.lat}/${s.lon}`;
+fetch("sites.json").then(r=>r.json()).then(d=>{
+  const S=d.sites;
+  const map=document.getElementById("map");
+  map.insertAdjacentHTML("beforeend",`<span class="town" style="left:${d.pruem[0]}%;top:${d.pruem[1]}%">Prüm</span>`+
+    S.map(s=>`<a class="pin ${esc(s.status)}" href="#site-${s.n}" style="left:${s.ov[0]}%;top:${s.ov[1]}%" title="${esc(s.name||ST[s.status])}">${s.n}</a>`).join("")+
+    `<span class="north">N ↑</span><span class="scale"><i style="width:${(5/d.aoi_km*100).toFixed(1)}cqw"></i>5 km</span>`);
+  map.style.containerType="inline-size";
+  document.getElementById("reg").innerHTML=S.map(s=>`<tr><td class="num" style="font-weight:700">${s.n}</td><td><a href="#site-${s.n}">${esc(s.name||("Rank "+s.rank+" site"))}</a></td><td class="hide"><span class="st ${esc(s.status)}">${ST[s.status]}</span></td><td class="r">${s.p.toFixed(2)}</td><td class="r">${s.dist_km.toFixed(1)} km ${esc(s.dir)}</td></tr>`).join("");
+  document.getElementById("sites").innerHTML=S.map(s=>{
+    const rows=[
+      ["Coordinates",`<span class="nw">${s.lat.toFixed(5)}° N</span> <span class="nw">${s.lon.toFixed(5)}° E</span><br><a href="${osmUrl(s)}">Open in OpenStreetMap</a>`],
+      ["UTM 32N",`<span class="nw">E ${s.e}</span> <span class="nw">N ${s.n_utm}</span>`],
+      ["From Prüm",`<span class="nw">${s.dist_km.toFixed(1)} km ${esc(s.dir)}</span>`],
+      ["Highest ground",`<span class="nw">${s.z_top} m</span> within 100 m`],
+      ["Above surroundings",`<span class="nw">${s.rel_h} m</span> (vs. median 250–300 m out)`],
+      ["Slope around",`<span class="nw">${s.slope}°</span> median, 60–160 m out`],
+      ["Forest",`${pct(s.forest)} within 100 m`],
+      ["Model","score "+s.p.toFixed(3)+", rank "+s.ranks.join(" and ")+" of 166"],
+      ["Your review",s.seen_as?esc(s.label)+" ("+esc(s.seen_as.replace(/round(\d)/g,"round $1"))+")":"not yet reviewed"],
+      ["OpenStreetMap",(s.osm_heritage?esc(s.osm_heritage.replace(/name=|; historic=.*$/g,""))+"; ":"")+`${s.road_minor} m track or path, ${s.road_major} m road within 80 m; ${s.buildings} buildings within 100 m`]];
+    if(s.ref_dims)rows.splice(3,0,["Size (earlier work)",esc(s.ref_dims)]);
+    return `<section class="band site" id="site-${s.n}"><div class="wrap">
+      <div class="head"><span class="big ${esc(s.status)}">${s.n}</span><div><h2>${esc(s.name||("New site at rank "+s.rank))}</h2><span class="st ${esc(s.status)}">${ST[s.status]}${s.reference?" · "+esc(s.reference):""}</span></div></div>
+      <p class="sum">${esc(SUM[s.n]||"")}</p>
+      <div class="body">
+        <div class="plates">
+          <figure><div class="plate"><img loading="lazy" src="img/site${s.n}_hs.jpg" alt="Shaded relief, 600 m square, site ${s.n}"><span class="ring"></span><span class="north">N ↑</span><span class="scale"><i style="width:${(100/600*100).toFixed(1)}cqw"></i>100 m</span></div><figcaption>Shaded relief, 600 × 600 m. Dashed circle: 200 m across the window centre.</figcaption></figure>
+          <figure><div class="plate"><img loading="lazy" src="img/site${s.n}_lrm.jpg" alt="Local relief model, 600 m square, site ${s.n}"><span class="north">N ↑</span><span class="scale"><i style="width:${(100/600*100).toFixed(1)}cqw"></i>100 m</span></div><figcaption>Local relief ±1 m: banks red, ditches and hollows blue.</figcaption></figure>
+        </div>
+        <table class="facts"><tbody>${rows.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</tbody></table>
+      </div></div></section>`}).join("");
+  for(const p of document.querySelectorAll(".plate"))p.style.containerType="inline-size";
+  if(location.hash){const t=document.querySelector(location.hash);if(t)t.scrollIntoView()}
+}).catch(()=>{document.getElementById("sites").innerHTML='<p class="band">The site data could not be loaded.</p>'});
+}
+</script>
+</body>
+</html>
