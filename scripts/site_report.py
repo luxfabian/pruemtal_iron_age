@@ -127,3 +127,5 @@ stats = dict(
     labelled=labelled, top50_last=out[-1]["p"] if out else None)
 json.dump(dict(sites=out, pruem=pr, aoi_km=round(W / 1000, 1), stats=stats), open(DST / "sites.json", "w"))
 print("wrote", DST / "sites.json")
+import site_names
+site_names.main(str(DST / "sites.json"))

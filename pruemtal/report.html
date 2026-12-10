@@ -11,7 +11,7 @@
 /* VOICE work: a survey report for colleagues and the heritage office
    IDEA a site gazetteer: one register entry per site, each with its plan sheet
    PICTURE the whole 20 km survey block in shaded relief with the fifty sites numbered on it
-   COLOUR white ground, graphite ink, survey orange for new sites, forest green for known forts, ochre for possibles
+   COLOUR white ground, graphite ink; map pins on a yellow-to-wine score scale; status colours green, ochre, orange in the text
    TYPE Archivo for headings and numbers, Source Sans 3 for text
    LAYOUT map left (sticky) beside the fifty-site register on a laptop; stacked map then register on a phone */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121413);--ink:light-dark(#191c1a,#e9ece9);--mute:light-dark(#5b625d,#a3aba5);--line:light-dark(#dfe3e0,#2c312e);--panel:light-dark(#f4f6f4,#1a1e1b);--new:light-dark(#d9480f,#ff7a3d);--known:light-dark(#2b6a3e,#6fc28a);--possible:light-dark(#a86f00,#e3b341)}
@@ -38,7 +38,10 @@ a{color:inherit;text-underline-offset:3px}
 .map img{width:100%;height:100%;display:block}
 .sticky{position:sticky;top:16px}
 .pin{position:absolute;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px Archivo,sans-serif;color:#fff;border:2px solid #fff;box-shadow:0 1px 3px rgb(0 0 0/.35);text-decoration:none}
-.pin.known{background:#2b6a3e}.pin.possible{background:#a86f00}.pin.new{background:#d9480f}
+.pin.known{border-radius:5px;border-color:#191c1a;width:26px;height:26px}
+.sw{display:inline-block;width:22px;height:12px;vertical-align:-1px;margin-right:1px}
+.sq{display:inline-block;width:12px;height:12px;border:2px solid var(--ink);border-radius:3px;margin-right:6px;vertical-align:-1px}
+.where{font-size:14px;color:var(--mute)}
 .town{position:absolute;transform:translate(-50%,-50%);font:600 14px "Source Sans 3",sans-serif;color:#191c1a;background:rgb(255 255 255/.85);padding:1px 6px;border-radius:3px}
 .town::before{content:"";display:inline-block;width:8px;height:8px;background:#191c1a;margin-right:5px;vertical-align:1px}
 .scale{position:absolute;left:12px;bottom:12px;font-size:13px;color:#191c1a;background:rgb(255 255 255/.85);padding:2px 6px}
@@ -108,12 +111,12 @@ footer{font-size:13px;color:var(--mute)}
 <section class="band" style="padding-top:0"><div class="wrap top">
   <div class="sticky">
     <div class="map" id="map"><img src="overview.jpg" alt="Shaded relief of the 21 km survey block around Prüm with the fifty sites numbered"></div>
-    <div class="key"><span><i class="dot known"></i>Known fort</span><span><i class="dot possible"></i>Marked possible during review</span><span><i class="dot new"></i>New, not yet reviewed</span><span>Green tint: forest</span></div>
+    <div class="key" id="key"></div>
   </div>
   <div>
     <h3>Site register</h3>
     <table class="reg"><thead><tr><th>No.</th><th>Site</th><th class="hide">Status</th><th style="text-align:right">Score</th><th style="text-align:right">From Prüm</th></tr></thead><tbody id="reg"></tbody></table>
-    <p style="font-size:14px;color:var(--mute);margin-top:12px">Score: the model’s probability that a 320 m window holds a ring wall, averaged over four rotations. Sites are in model rank order. Golf courses, quarries, railways and places next to villages, buildings or public roads are left out, using OpenStreetMap.</p>
+    <p style="font-size:14px;color:var(--mute);margin-top:12px">Names give the distance to the nearest village centre, worked out from OpenStreetMap building addresses. Score: the model’s probability that a 320 m window holds a ring wall, averaged over four rotations. Sites are in model rank order. Golf courses, quarries, railways and places next to villages, buildings or public roads are left out, using OpenStreetMap.</p>
   </div>
 </div></section>
 
@@ -199,16 +202,22 @@ fetch("sites.json").then(r=>r.json()).then(d=>{
     h+=`<text x="${x(1)}" y="${H-4}" text-anchor="end">model score</text>`;
     svg.innerHTML=h};
   const ro=new ResizeObserver(draw);ro.observe(svg);
+  const CL=[[0.8,"#8e1b3a","#fff"],[0.6,"#d6402b","#fff"],[0.4,"#f4842c","#191c1a"],[0.2,"#fdc35a","#191c1a"],[0,"#fff1a8","#191c1a"]];
+  const col=p=>CL.find(c=>p>=c[0]);
+  const cap=t=>t?t[0].toUpperCase()+t.slice(1):"";
+  const title=s=>s.name||cap(s.place_name);
+  document.getElementById("key").innerHTML="<span>Model score</span>"+[...CL].reverse().map((c,i,a)=>`<span><i class="sw" style="background:${c[1]}"></i>${c[0].toFixed(1)}${i<a.length-1?"–"+a[i+1][0].toFixed(1):"–1.0"}</span>`).join("")+`<span><i class="sq"></i>Known fort</span><span>Green tint: forest</span>`;
   const map=document.getElementById("map");
   map.insertAdjacentHTML("beforeend",`<span class="town" style="left:${d.pruem[0]}%;top:${d.pruem[1]}%">Prüm</span>`+
-    S.map(s=>`<a class="pin ${esc(s.status)}" href="#site-${s.n}" style="left:${s.ov[0]}%;top:${s.ov[1]}%" title="${esc(s.name||ST[s.status])}">${s.n}</a>`).join("")+
+    [...S].reverse().map(s=>{const c=col(s.p);return `<a class="pin ${esc(s.status)}" href="#site-${s.n}" style="left:${s.ov[0]}%;top:${s.ov[1]}%;background:${c[1]};color:${c[2]}" title="${esc(title(s))}, score ${s.p.toFixed(2)}">${s.n}</a>`}).join("")+
     `<span class="north">N ↑</span><span class="scale"><i style="width:${(5/d.aoi_km*100).toFixed(1)}cqw"></i>5 km</span>`);
   map.style.containerType="inline-size";
-  document.getElementById("reg").innerHTML=S.map(s=>`<tr><td class="num" style="font-weight:700">${s.n}</td><td><a href="#site-${s.n}">${esc(s.name||("Rank "+s.rank+" site"))}</a></td><td class="hide"><span class="st ${esc(s.status)}">${ST[s.status]}</span></td><td class="r">${s.p.toFixed(2)}</td><td class="r">${s.dist_km.toFixed(1)} km ${esc(s.dir)}</td></tr>`).join("");
+  document.getElementById("reg").innerHTML=S.map(s=>`<tr><td class="num" style="font-weight:700">${s.n}</td><td><a href="#site-${s.n}">${esc(title(s))}</a>${s.name?`<div class="where">${esc(cap(s.place_name))}</div>`:""}</td><td class="hide"><span class="st ${esc(s.status)}">${ST[s.status]}</span></td><td class="r">${s.p.toFixed(2)}</td><td class="r">${s.dist_km.toFixed(1)} km ${esc(s.dir)}</td></tr>`).join("");
   document.getElementById("sites").innerHTML=S.map(s=>{
     const rows=[
       ["Coordinates",`<span class="nw">${s.lat.toFixed(5)}° N</span> <span class="nw">${s.lon.toFixed(5)}° E</span><br><a href="${osmUrl(s)}">Open in OpenStreetMap</a>`],
       ["UTM 32N",`<span class="nw">E ${s.e}</span> <span class="nw">N ${s.n_utm}</span>`],
+      ["Location",esc(cap(s.place_name))+(s.hamlet?"<br>"+esc(s.hamlet):"")+(s.landmark?"<br>by "+esc(s.landmark):"")],
       ["From Prüm",`<span class="nw">${s.dist_km.toFixed(1)} km ${esc(s.dir)}</span>`],
       ["Highest ground",`<span class="nw">${s.z_top} m</span> within 100 m`],
       ["Above surroundings",`<span class="nw">${s.rel_h} m</span> (vs. median 250–300 m out)`],
@@ -219,7 +228,7 @@ fetch("sites.json").then(r=>r.json()).then(d=>{
       ["OpenStreetMap",(s.osm_heritage?esc(s.osm_heritage.replace(/name=|; historic=.*$/g,""))+"; ":"")+`${s.road_minor} m track or path, ${s.road_major} m road within 80 m; ${s.buildings} buildings within 100 m`]];
     if(s.ref_dims)rows.splice(3,0,["Size (earlier work)",esc(s.ref_dims)]);
     return `<section class="band site" id="site-${s.n}"><div class="wrap">
-      <div class="head"><span class="big ${esc(s.status)}">${s.n}</span><div><h2>${esc(s.name||("New site at rank "+s.rank))}</h2><span class="st ${esc(s.status)}">${ST[s.status]}${s.reference?" · "+esc(s.reference):""}</span></div></div>
+      <div class="head"><span class="big ${esc(s.status)}">${s.n}</span><div><h2>${esc(title(s))}</h2><span class="st ${esc(s.status)}">${ST[s.status]}${s.reference?" · "+esc(s.reference):""}</span></div></div>
       <p class="sum">${esc(SUM[s.rank]||auto(s))}</p>
       <div class="body">
         <div class="plates">
