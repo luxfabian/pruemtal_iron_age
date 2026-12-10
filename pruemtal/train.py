@@ -224,7 +224,7 @@ def main_v2(n_each=4000, epochs=8, seed=1, holdout=((316169, 5565871),), tag="v2
     t0 = time.time()
     lab = labelled_all()
     hold = list(holdout)
-    near_hold = lambda e, n: min(math.hypot(e - a, n - b) for a, b in hold) < EXCLUDE_M
+    near_hold = lambda e, n: bool(hold) and min(math.hypot(e - a, n - b) for a, b in hold) < EXCLUDE_M
     # every labelled site is excluded from the random part, so it is not drawn as a plain negative
     exclude = [(e, n, l, 0, "") for e, n, l, _ in lab] + [(a, b, "hold", 0, "") for a, b in hold]
     d = MODEL_DIR / tag; d.mkdir(parents=True, exist_ok=True)
