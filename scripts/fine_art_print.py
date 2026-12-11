@@ -6,9 +6,9 @@ Inputs (local, fetched once):
   data/geodata/dlm/DLM_RP_gew01l/f.*   Basis-DLM watercourses / water areas (pyshp)
   data/geodata/wohnplatz/WOHNPLATZ_RP_wohnplcsv.CSV   municipalities and sub-places
   data/kulturdb/epoche_*.geojson       Kulturdatenbank Region Trier
-Output: output/print/early_monuments_bitburg-pruem_A2.{pdf,png}
+Output: output/print/<name>_A2.{pdf,png}; pass "de" for the German edition
 """
-import csv, glob, io, json, re
+import csv, glob, io, json, re, sys
 from pathlib import Path
 
 import matplotlib
@@ -29,6 +29,46 @@ from rasterio.transform import from_origin
 from rasterio.warp import Resampling, reproject
 from shapely.geometry import box, shape, LineString
 from shapely.ops import transform as sh_transform
+
+LANG = sys.argv[1] if len(sys.argv) > 1 else "en"          # "en" or "de"
+TXT = {
+    "en": dict(
+        file="early_monuments_bitburg-pruem_A2",
+        title="Early Monuments of the Eifelkreis Bitburg-Prüm",
+        sub="Prehistory to the Celtic and Roman period  ·  {n} entries of the Kulturdatenbank Region Trier",
+        countries=["L U X E M B O U R G", "B E L G I U M", "V U L K A N E I F E L", "T R I E R - S A A R B U R G"],
+        groups=dict(fort="Fortifications", settle="Settlement", burial="Burials",
+                    sacred="Religion and standing stones", econ="Roads and industry", other="Other"),
+        classes=dict(hill="Hillforts, ring-walls, promontory forts", refuge="Natural strongholds (Naturfestungen)",
+                     wall="Roman walls and town defences", settle="Settlements, villas", find="Find spots",
+                     mound="Burial mounds", crem="Cremation graves", tomb="Roman tombs",
+                     temple="Temples and sanctuaries", menhir="Menhirs and standing stones", road="Roads",
+                     industry="Mining, iron works, lime kilns", other="Place-name evidence, markers, other"),
+        cred=("Monuments: Kulturdatenbank Region Trier – kulturdb.de/,\nretrieved December 2026. Positions as published,\n"
+              "often generalised. Classes grouped from its\ncategories and object types.\n\n"
+              "Relief: Copernicus DEM GLO-30, © DLR e.V. 2010–2014\nand © Airbus Defence and Space GmbH 2014–2018,\n"
+              "provided under COPERNICUS by the European Union\nand ESA. Surface model, 30 m.\n\n"
+              "District boundary, waters, places: © GeoBasis-DE /\nLVermGeoRP 2026, dl-de/by-2-0.\n\n"
+              "ETRS89 / UTM 32N  ·  scale about 1:128 000 on A2")),
+    "de": dict(
+        file="fruehe_denkmaeler_bitburg-pruem_A2",
+        title="Frühe Denkmäler im Eifelkreis Bitburg-Prüm",
+        sub="Von der Vorgeschichte bis in die Kelten- und Römerzeit  ·  {n} Einträge der Kulturdatenbank Region Trier",
+        countries=["L U X E M B U R G", "B E L G I E N", "V U L K A N E I F E L", "T R I E R - S A A R B U R G"],
+        groups=dict(fort="Wehranlagen", settle="Siedlungswesen", burial="Bestattungen",
+                    sacred="Kult und Steinmale", econ="Verkehr und Gewerbe", other="Sonstiges"),
+        classes=dict(hill="Ringwälle, Sporn- und Höhenburgen, Schanzen", refuge="Naturfestungen",
+                     wall="Römische Mauern und Stadtbefestigungen", settle="Siedlungen, Villen", find="Fundstellen",
+                     mound="Grabhügel", crem="Brandgräber", tomb="Römische Grabanlagen",
+                     temple="Tempel und Heiligtümer", menhir="Menhire und Steinmale", road="Straßen",
+                     industry="Bergbau, Eisenhütten, Kalköfen", other="Ortsnamen, Male und Sonstiges"),
+        cred=("Denkmäler: Kulturdatenbank Region Trier – kulturdb.de/,\nabgerufen im Dezember 2026. Lage wie veröffentlicht,\n"
+              "oft generalisiert. Klassen zusammengefasst aus den\nKategorien und Objektarten der Datenbank.\n\n"
+              "Relief: Copernicus DEM GLO-30 (Oberflächenmodell, 30 m),\n© DLR e.V. 2010–2014 und © Airbus Defence and Space\n"
+              "GmbH 2014–2018, bereitgestellt im Rahmen von\nCOPERNICUS durch die Europäische Union und die ESA.\n\n"
+              "Kreisgrenze, Gewässer, Orte: © GeoBasis-DE /\nLVermGeoRP 2026, dl-de/by-2-0.\n\n"
+              "ETRS89 / UTM 32N  ·  Maßstab etwa 1:128 000 bei A2")),
+}[LANG]
 
 OUT = Path("output/print"); OUT.mkdir(parents=True, exist_ok=True)
 T = Transformer.from_crs(4326, 25832, always_xy=True)
@@ -287,8 +327,7 @@ for name, lines in river_lab.items():
     tt.set_path_effects([matplotlib.patheffects.withStroke(linewidth=2, foreground=PAPER, alpha=0.8)])
 
 # countries / neighbours (spaced capitals, quiet)
-for txt_, lon, lat in [("L U X E M B O U R G", 6.20, 49.86), ("B E L G I E N", 6.16, 50.262),
-                       ("V U L K A N E I F E L", 6.72, 50.30), ("T R I E R - S A A R B U R G", 6.62, 49.80)]:
+for txt_, (lon, lat) in zip(TXT["countries"], [(6.20, 49.86), (6.16, 50.262), (6.72, 50.30), (6.62, 49.80)]):
     e, n = T.transform(lon, lat)
     if X0 < e < X1 and Y0 < n < Y1 and not district.contains(shape({"type": "Point", "coordinates": (e, n)})):
         ax.text(e, n, txt_, ha="center", va="center", fontsize=8.5, color="#9a9284", family=SERIF, zorder=5)
@@ -306,18 +345,18 @@ ax.text(sx + 600, sy + 4000, "N", ha="center", va="bottom", fontsize=10, family=
 
 # ---------------- legend band
 yb = 1 - (top + map_h) / H_IN
-fig.text(mx / W_IN, yb - 0.55 / H_IN, "Early Monuments of the Eifelkreis Bitburg-Prüm", fontsize=31, family=SERIF,
+fig.text(mx / W_IN, yb - 0.55 / H_IN, TXT["title"], fontsize=31, family=SERIF,
          color=INK, va="top")
 fig.text(mx / W_IN, yb - 1.17 / H_IN,
-         f"Prehistory to the Celtic and Roman period  ·  {total} entries of the Kulturdatenbank Region Trier",
+         TXT["sub"].format(n=total),
          fontsize=12.5, family=SERIF, style="italic", color=MUTE, va="top")
-gx = [mx, mx + 4.25, mx + 8.45, mx + 12.55]
+gx = [mx, mx + 4.25, mx + 8.4, mx + 12.4]
 col_groups = [["fort", "sacred"], ["settle", "burial"], ["econ", "other"]]
 y0 = yb - 1.75 / H_IN
 for ci, gs in enumerate(col_groups):
     yy = y0
     for g in gs:
-        fig.text(gx[ci] / W_IN, yy, GROUPS[g][0].upper(), fontsize=7.6, family=SANS, fontweight="semibold",
+        fig.text(gx[ci] / W_IN, yy, TXT["groups"][g].upper(), fontsize=7.6, family=SANS, fontweight="semibold",
                  color=GROUPS[g][1], va="top")
         yy -= 0.24 / H_IN
         for c in [c for c in CLASSES if c[2] == g]:
@@ -326,20 +365,15 @@ for ci, gs in enumerate(col_groups):
                         mfc=GROUPS[g][1] if c[5] else PAPER, mec=PAPER if c[5] else GROUPS[g][1],
                         mew=0.6 if c[5] else 1.1, transform=fig.transFigure)
             fig.add_artist(mk)
-            fig.text((gx[ci] + 0.3) / W_IN, yy, f"{c[1]}", fontsize=8.6, family=SANS, color=INK, va="top")
+            fig.text((gx[ci] + 0.3) / W_IN, yy, TXT["classes"][c[0]], fontsize=8.6, family=SANS, color=INK, va="top")
             fig.text((gx[ci] + 3.75) / W_IN, yy, f"{len(finds[c[0]])}", fontsize=8.6, family=SANS, color=MUTE,
                      va="top", ha="right")
             yy -= 0.215 / H_IN
         yy -= 0.12 / H_IN
 # credits column
-cred = ("Monuments: Kulturdatenbank Region Trier – kulturdb.de/,\nretrieved December 2026. Positions as published,\noften generalised. "
-        "Classes grouped from its\ncategories and object types.\n\n"
-        "Relief: Copernicus DEM GLO-30, © DLR e.V. 2010–2014\nand © Airbus Defence and Space GmbH 2014–2018,\n"
-        "provided under COPERNICUS by the European Union\nand ESA. Surface model, 30 m.\n\n"
-        "District boundary, waters, places: © GeoBasis-DE /\nLVermGeoRP 2026, dl-de/by-2-0.\n\n"
-        "ETRS89 / UTM 32N  ·  scale about 1:128 000 on A2")
+cred = TXT["cred"]
 fig.text(gx[3] / W_IN, y0, cred, fontsize=6.2, family=SANS, color=MUTE, va="top", linespacing=1.35)
 
-fig.savefig(OUT / "early_monuments_bitburg-pruem_A2.pdf", facecolor=PAPER)
-fig.savefig(OUT / "early_monuments_bitburg-pruem_A2.png", dpi=200, facecolor=PAPER)
+fig.savefig(OUT / (TXT["file"] + ".pdf"), facecolor=PAPER)
+fig.savefig(OUT / (TXT["file"] + ".png"), dpi=200, facecolor=PAPER)
 print("written", OUT)
