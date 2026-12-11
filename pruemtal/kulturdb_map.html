@@ -166,20 +166,24 @@ function makeMap(el,col,bb,opt){
    ${B.rivers.map(r=>`<polyline points="${pts(r.xy)}" fill="none" stroke="var(--water)" stroke-width="${opt.big?1.8:1.3}" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`).join("")}
    ${opt.area?`<rect x="${A0}" y="${-A3}" width="${A2-A0}" height="${A3-A1}" fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`:""}
   </svg></div><div class="tools"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button><button aria-label="Reset view" style="font-size:13px">⤢</button></div><div class="scale"><i></i><span></span></div><div class="tip hide"></div>`;
-  const stage=el.querySelector(".stage"), tip=el.querySelector(".tip"), inB=xy=>xy[0]>=x0&&xy[0]<=x1&&xy[1]>=y0&&xy[1]<=y1;
+  const stage=el.querySelector(".stage"), svg=stage.querySelector("svg"), placed=[], tip=el.querySelector(".tip"), inB=xy=>xy[0]>=x0&&xy[0]<=x1&&xy[1]>=y0&&xy[1]<=y1;
   let h="";
   B.towns.filter(t=>inB(t.xy)&&t.pop>=opt.townMin).forEach(t=>{const [l,tp]=pc(t.xy);h+=`<span class="town${t.pop>=opt.major?" major":""}" style="left:${l}%;top:${tp}%">${esc(t.name)}</span>`});
   (opt.riverLabels||[]).forEach(([n,xy])=>{const [l,tp]=pc(xy);h+=`<span class="river" style="left:${l}%;top:${tp}%">${n}</span>`});
   stage.insertAdjacentHTML("beforeend",h);
+  stage.querySelectorAll(".town,.river").forEach(t=>placed.push([t,parseFloat(t.style.left),parseFloat(t.style.top)]));
   const els=new Map(), sEls=new Map();
   opt.objs.forEach(i=>{const o=O[i],b=document.createElement("button"),[l,tp]=pc(o.xy);b.className=`p ${o.g}${o.hill?" hill":""}`;b.style.left=l+"%";b.style.top=tp+"%";
-    b.setAttribute("aria-label",`${o.t}, ${o.o}`);b.dataset.i=i;stage.appendChild(b);els.set(i,b)});
+    b.setAttribute("aria-label",`${o.t}, ${o.o}`);b.dataset.i=i;stage.appendChild(b);els.set(i,b);placed.push([b,l,tp])});
   (opt.sites?D.sites:[]).forEach((s,i)=>{const b=document.createElement("button"),[l,tp]=pc(s.xy);b.className="s";b.style.left=l+"%";b.style.top=tp+"%";
-    b.setAttribute("aria-label",`Survey site ${s.rank}: ${s.name}`);b.dataset.s=i;stage.appendChild(b);sEls.set(i,b)});
+    b.setAttribute("aria-label",`Survey site ${s.rank}: ${s.name}`);b.dataset.s=i;stage.appendChild(b);sEls.set(i,b);placed.push([b,l,tp])});
   let z=1,tx=0,ty=0;
   const clamp=()=>{const w=el.clientWidth,hh=el.clientHeight;tx=Math.min(0,Math.max(w-w*z,tx));ty=Math.min(0,Math.max(hh-hh*z,ty))};
   const sc=el.querySelector(".scale");
-  function draw(){clamp();stage.style.transform=`translate(${tx}px,${ty}px) scale(${z})`;stage.style.setProperty("--k",(1/z).toFixed(4));
+  function draw(){clamp();const w=el.clientWidth,hh=el.clientHeight;
+    // redraw the vector base for the visible window (no bitmap scaling) and place markers in screen pixels
+    svg.setAttribute("viewBox",`${x0-tx/(w*z)*W} ${-y1-ty/(hh*z)*H} ${W/z} ${H/z}`);
+    for(const [e,l,tp] of placed){e.style.left=(l/100*w*z+tx)+"px";e.style.top=(tp/100*hh*z+ty)+"px"}
     const pxkm=el.clientWidth*z/(W/1000), L=[1,2,5,10,20].find(k=>k*pxkm>=60)||20;sc.firstChild.style.width=L*pxkm+"px";sc.lastChild.textContent=L+" km"}
   function zoomAt(f,cx,cy){const nz=Math.min(10,Math.max(1,z*f));tx=cx-(cx-tx)*nz/z;ty=cy-(cy-ty)*nz/z;z=nz;draw()}
   el.addEventListener("wheel",e=>{e.preventDefault();const r=el.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
