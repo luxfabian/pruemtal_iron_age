@@ -85,8 +85,9 @@ NAMES_TXT = {
                  none=("other names", "")),
         fgroups=dict(fort="Fortifications", settle="Settlements, find spots", burial="Burials",
                      sacred="Temples and standing stones", econ="Roads and industry", other="Other"),
-        caveat=("Endings are a rough guide, not an etymology. Some names were\nreshaped over time and some are young (Philippsheim was founded\n"
-                "in the 18th century); each name needs its own source."),
+        ring=("Ringed: origin on record in the Kulturdatenbank, coloured by that\norigin "
+              "(Rommersheim: Romairo villa, 721; Bitburg: Celtic Beda)"),
+        caveat=("Otherwise endings are a rough guide, not an etymology; some names\nare young (Philippsheim was founded in the 18th century)."),
         extra=("Places: Wohnplatzverzeichnis RLP; farms and mills left out.\n\n")),
     "de": dict(
         file="ortsnamen_bitburg-pruem_A2", title="Namen in der Landschaft",
@@ -102,8 +103,9 @@ NAMES_TXT = {
                  none=("übrige Namen", "")),
         fgroups=dict(fort="Wehranlagen", settle="Siedlungen, Fundstellen", burial="Bestattungen",
                      sacred="Tempel und Steinmale", econ="Verkehr und Gewerbe", other="Sonstiges"),
-        caveat=("Endungen sind ein grober Anhaltspunkt, keine Etymologie. Manche Namen\nwurden umgeformt, manche sind jung "
-                "(Philippsheim entstand im\n18. Jahrhundert); jeder Name braucht seine eigene Quelle."),
+        ring=("Umkreist: Herkunft in der Kulturdatenbank belegt, nach dieser Herkunft\ngefärbt "
+              "(Rommersheim: Romairo villa, 721; Bitburg: keltisch Beda)"),
+        caveat=("Sonst sind Endungen ein grober Anhaltspunkt, keine Etymologie; manche\nNamen sind jung (Philippsheim entstand im 18. Jahrhundert)."),
         extra=("Orte: Wohnplatzverzeichnis RLP; Höfe und Mühlen ausgelassen.\n\n")),
 }[LANG]
 NAME_COL = dict(river="#c2500f", celt="#b0275a", latin="#7a3a9a", heim="#0b6b61", ingen="#1f4e9e",
@@ -113,7 +115,31 @@ RIVER_PREFIX = ("Prüm", "Nims", "Kyll", "Sauer", "Our", "Enz")
 FACILITY = re.compile(r"mühle|hof$|haus$|bahnhof|forsthaus|jagdhaus|schlo|feriendorf|sägewerk|siedlung|hütte|umspann", re.I)
 
 
+# Origins stated in the Kulturdatenbank's place-history entries (data/kulturdb/objekte/, cached once):
+# they override the ending rule; the map rings these names.  name -> (layer, kulturdb id)
+DOCUMENTED = {
+    "Rommersheim": ("latin", 1524),   # "Name römischen Ursprungs: Romairo villa (721)"
+    "Bitburg": ("celt", 1872),        # "in keltischer Zeit Beda genannt"
+    "Pronsfeld": ("river", 9018),     # "Prumizfelt", Feld an der Prüm, römisch-keltischer Begriff
+    "Lützkampen": ("latin", 1511),    # "-kampen (von campus, Feld)"
+    "Sinspelt": ("latin", 7209),      # römisches Landhaus "Simonis villa"
+    "Waxweiler": ("latin", 479),      # früher "Valesvilere"
+    "Sefferweich": ("latin", 1683),   # 777 "Wicus", Straßenvicus
+    "Sengerich": ("celt", 3222),      # römischer Ursprung, Ortsnamensendung
+    "Sevenig": ("celt", 3275),        # keltisch-römischer Ursprung, Ortsnamensendung
+    "Winringen": ("ingen", 3215),     # -ingen: fränkische Landnahme
+    "Gindorf": ("dorf", 3758),        # fränkische Landnahme, spätes 5. Jh.
+    "Dingdorf": ("dorf", 3301),       # während der fränkischen Eroberung entstanden
+    "Gondorf": ("dorf", 898),         # -dorf: Landnahmezeit
+    "Euscheid": ("clear", 3209),      # -scheid: Rodungsphase 12./13. Jh.
+    "Manderscheid": ("clear", 3539),  # -scheid: späte Rodungsphase
+    "Kesfeld": ("clear", 3292),       # entstanden in der Rodungsphase des 12. Jh.
+}
+
+
 def name_class(name):
+    if name in DOCUMENTED:
+        return DOCUMENTED[name][0]
     """Settlement-name layer from the ending (or a river-name prefix); None if no pattern applies."""
     first = name.split()[0]; last = name.split()[-1].split("-")[-1].lower()
     if first.startswith(RIVER_PREFIX) and not first.lower().startswith("ourt"): return "river"
@@ -375,7 +401,8 @@ for p in sorted(places, key=lambda p: (0 if p.get("nc") else 1, pk[p["kind"]], -
                            ("center", "top", 0, -3.5), ("left", "bottom", 3, 2), ("right", "top", -3, -2),
                            ("left", "top", 3, -2), ("right", "bottom", -3, 2), ("left", "center", 7, 0), ("right", "center", -7, 0)]:
         t.set_ha(ha); t.set_va(va)
-        t.set_position((p["e"], p["n"])); t.set_transform(ax.transData + matplotlib.transforms.ScaledTranslation(dx / 72, dy / 72, fig.dpi_scale_trans))
+        kk = 2.0 if MODE == "names" and p["name"] in DOCUMENTED else 1.0   # clear the ring
+        t.set_position((p["e"], p["n"])); t.set_transform(ax.transData + matplotlib.transforms.ScaledTranslation(kk * dx / 72, kk * dy / 72, fig.dpi_scale_trans))
         bb = t.get_window_extent(R).extents
         bb = (bb[0] - 1.5, bb[1] - 1, bb[2] + 1.5, bb[3] + 1)
         if free(bb) and ax.bbox.x0 < bb[0] and bb[2] < ax.bbox.x1:
@@ -390,6 +417,8 @@ for p in sorted(places, key=lambda p: (0 if p.get("nc") else 1, pk[p["kind"]], -
         t.set_path_effects([matplotlib.patheffects.withStroke(linewidth=2.2 if p["kind"] != "sub" else 1.6, foreground=PAPER, alpha=0.85)])
         if MODE == "names" and p.get("nc"):
             ax.plot(p["e"], p["n"], "o", ms=DOT[p["kind"]] + 1.6, mfc=NAME_COL[p["nc"]], mec=PAPER, mew=0.7, zorder=39)
+            if p["name"] in DOCUMENTED:
+                ax.plot(p["e"], p["n"], "o", ms=DOT[p["kind"]] + 7.5, mfc="none", mec=NAME_COL[p["nc"]], mew=1.2, zorder=39)
         else:
             ax.plot(p["e"], p["n"], "o", ms=DOT[p["kind"]], mfc=INK if p["kind"] != "sub" else MUTE, mec=PAPER, mew=0.6, zorder=39)
         p["placed"] = True
@@ -475,7 +504,14 @@ if MODE == "names":
         fig.text((xf + 0.3) / W_IN, yy, lab, fontsize=8.2, family=SANS, color=INK, va="top")
         fig.text((xf + 3.35) / W_IN, yy, str(n_), fontsize=8.2, family=SANS, color=MUTE, va="top", ha="right")
         yy -= 0.205 / H_IN
-    fig.text((mx + 4.35) / W_IN, y_other - 0.3 / H_IN, N["caveat"], fontsize=6.6, family=SANS, style="italic",
+    yr = y_other - 0.27 / H_IN
+    fig.add_artist(Line2D([(mx + 4.35 + 0.1) / W_IN], [yr - 0.075 / H_IN], marker="o", ms=11, ls="", mfc="none",
+                          mec=INK, mew=1.1, transform=fig.transFigure))
+    fig.add_artist(Line2D([(mx + 4.35 + 0.1) / W_IN], [yr - 0.075 / H_IN], marker="o", ms=4.5, ls="", mfc=INK,
+                          mec=PAPER, mew=0.6, transform=fig.transFigure))
+    fig.text((mx + 4.35 + 0.3) / W_IN, yr, N["ring"], fontsize=7.2, family=SANS, color=INK, va="top", linespacing=1.35)
+
+    fig.text(xf / W_IN, yy - 0.12 / H_IN, N["caveat"], fontsize=6.6, family=SANS, style="italic",
              color=MUTE, va="top", linespacing=1.35)
     fig.text((mx + 12.4) / W_IN, y0, N["extra"] + TXT["cred"], fontsize=6.2, family=SANS, color=MUTE, va="top",
              linespacing=1.35)
