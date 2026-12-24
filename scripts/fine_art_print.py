@@ -31,6 +31,7 @@ from shapely.geometry import box, shape, LineString
 from shapely.ops import transform as sh_transform
 
 LANG = sys.argv[1] if len(sys.argv) > 1 else "en"          # "en" or "de"
+MODE = sys.argv[2] if len(sys.argv) > 2 else "monuments"   # "monuments" or "names"
 TXT = {
     "en": dict(
         file="early_monuments_bitburg-pruem_A2",
@@ -69,6 +70,60 @@ TXT = {
               "Kreisgrenze, Gewässer, Orte: © GeoBasis-DE /\nLVermGeoRP 2026, dl-de/by-2-0.\n\n"
               "ETRS89 / UTM 32N  ·  Maßstab etwa 1:128 000 bei A2")),
 }[LANG]
+NAMES_TXT = {
+    "en": dict(
+        file="place_names_bitburg-pruem_A2", title="Names in the Landscape",
+        sub="Place-name endings and early monuments of the Eifelkreis Bitburg-Prüm",
+        head="Village and town names by ending", finds="Early monuments (Kulturdatenbank)",
+        cls=dict(river=("Prüm-, Nims-, Kyll-, Enz-, Sauer-", "Pre-Germanic river names (Kyll < Celbis, Sauer < Sura)"),
+                 celt=("-ich, -ig", "Often Gallo-Roman estates in -(i)acum"),
+                 latin=("-weiler, -weich", "From Latin villare and vicus"),
+                 heim=("-heim", "Early Frankish settlement, 5th–7th c."),
+                 ingen=("-ingen", "Early Frankish settlement, 5th–7th c."),
+                 dorf=("-dorf, -hausen, -hofen", "Frankish expansion, 7th–9th c."),
+                 clear=("-scheid, -rath, -roth, -rod", "Medieval clearing and expansion, 9th–13th c."),
+                 none=("other names", "")),
+        fgroups=dict(fort="Fortifications", settle="Settlements, find spots", burial="Burials",
+                     sacred="Temples and standing stones", econ="Roads and industry", other="Other"),
+        caveat=("Endings are a rough guide, not an etymology. Some names were\nreshaped over time and some are young (Philippsheim was founded\n"
+                "in the 18th century); each name needs its own source."),
+        extra=("Places: Wohnplatzverzeichnis RLP; farms and mills left out.\n\n")),
+    "de": dict(
+        file="ortsnamen_bitburg-pruem_A2", title="Namen in der Landschaft",
+        sub="Ortsnamen-Endungen und frühe Denkmäler im Eifelkreis Bitburg-Prüm",
+        head="Orts- und Stadtnamen nach Endung", finds="Frühe Denkmäler (Kulturdatenbank)",
+        cls=dict(river=("Prüm-, Nims-, Kyll-, Enz-, Sauer-", "Vorgermanische Flussnamen (Kyll < Celbis, Sauer < Sura)"),
+                 celt=("-ich, -ig", "Oft gallorömische Landgüter auf -(i)acum"),
+                 latin=("-weiler, -weich", "Aus lateinisch villare und vicus"),
+                 heim=("-heim", "Frühe fränkische Landnahme, 5.–7. Jh."),
+                 ingen=("-ingen", "Frühe fränkische Landnahme, 5.–7. Jh."),
+                 dorf=("-dorf, -hausen, -hofen", "Fränkischer Landesausbau, 7.–9. Jh."),
+                 clear=("-scheid, -rath, -roth, -rod", "Mittelalterliche Rodung und Ausbau, 9.–13. Jh."),
+                 none=("übrige Namen", "")),
+        fgroups=dict(fort="Wehranlagen", settle="Siedlungen, Fundstellen", burial="Bestattungen",
+                     sacred="Tempel und Steinmale", econ="Verkehr und Gewerbe", other="Sonstiges"),
+        caveat=("Endungen sind ein grober Anhaltspunkt, keine Etymologie. Manche Namen\nwurden umgeformt, manche sind jung "
+                "(Philippsheim entstand im\n18. Jahrhundert); jeder Name braucht seine eigene Quelle."),
+        extra=("Orte: Wohnplatzverzeichnis RLP; Höfe und Mühlen ausgelassen.\n\n")),
+}[LANG]
+NAME_COL = dict(river="#c2500f", celt="#b0275a", latin="#7a3a9a", heim="#0b6b61", ingen="#1f4e9e",
+                dorf="#a06b00", clear="#6e4a2e")
+NAME_ORDER = ["river", "celt", "latin", "heim", "ingen", "dorf", "clear"]
+RIVER_PREFIX = ("Prüm", "Nims", "Kyll", "Sauer", "Our", "Enz")
+FACILITY = re.compile(r"mühle|hof$|haus$|bahnhof|forsthaus|jagdhaus|schlo|feriendorf|sägewerk|siedlung|hütte|umspann", re.I)
+
+
+def name_class(name):
+    """Settlement-name layer from the ending (or a river-name prefix); None if no pattern applies."""
+    first = name.split()[0]; last = name.split()[-1].split("-")[-1].lower()
+    if first.startswith(RIVER_PREFIX) and not first.lower().startswith("ourt"): return "river"
+    if re.search(r"(weiler|weiller|weich)$", last): return "latin"
+    if re.search(r"(ich|ig)$", last) and not re.search(r"(reich|eich|teich)$", last): return "celt"
+    if last.endswith("heim"): return "heim"
+    if last.endswith("ingen"): return "ingen"
+    if re.search(r"(dorf|hausen|hofen)$", last): return "dorf"
+    if re.search(r"(scheid|rath|roth|rod|rode)$", last): return "clear"
+    return None
 
 OUT = Path("output/print"); OUT.mkdir(parents=True, exist_ok=True)
 T = Transformer.from_crs(4326, 25832, always_xy=True)
@@ -180,6 +235,13 @@ for r in rows:
         places.append(dict(name=name, e=e, n=n, pop=pop(r), kind="sub"))
     elif r["WpNr"].endswith("00") and r["WpNr"] != "0100" and pop(r) >= 25 and "Ortsbezirk" in r["Gemeinde_Gemeindeteile"]:
         places.append(dict(name=name, e=e, n=n, pop=pop(r), kind="sub"))
+    elif MODE == "names" and "," not in name and not FACILITY.search(name) and name_class(name):
+        places.append(dict(name=name, e=e, n=n, pop=pop(r), kind="sub"))
+if MODE == "names":
+    places = [p_ for p_ in places if not re.search(r"umspann|kläranlage|bahnhof", p_["name"], re.I)]
+for p_ in places:
+    p_["nc"] = (name_class(p_["name"]) if MODE == "names" and p_["kind"] != "ext" and not FACILITY.search(p_["name"])
+                else None)
 # neighbouring towns beyond the district edge (approximate centres, WGS84)
 for name, lon, lat in [("Echternach", 6.4217, 49.8117), ("Vianden", 6.2083, 49.9347), ("Sankt Vith", 6.1260, 50.2830),
                        ("Gerolstein", 6.6617, 50.2236)]:
@@ -258,7 +320,9 @@ order = ["other", "find", "crem", "settle", "mound", "road", "industry", "tomb",
 for z, key in enumerate(order):
     c = next(c for c in CLASSES if c[0] == key)
     pts = np.array(finds[key]) if finds[key] else np.zeros((0, 2))
-    col = GROUPS[c[2]][1]
+    col = GROUPS[c[2]][1] if MODE == "monuments" else ("#2a2723" if c[2] == "fort" else "#6d665c")
+    if MODE == "names":
+        c = c[:4] + (c[4] * 0.8,) + c[5:]
     if c[5]:
         ax.scatter(pts[:, 0], pts[:, 1], s=c[4], marker=c[3], c=col, edgecolors=PAPER, linewidths=0.6, zorder=20 + z)
     else:
@@ -280,31 +344,55 @@ STY = {"town": dict(fontsize=13.5, fontweight="bold", color=INK, family=SERIF),
        "ext": dict(fontsize=8.5, color=MUTE, family=SERIF, style="italic")}
 DOT = {"town": 5.5, "mun": 2.6, "sub": 1.6, "ext": 2.4}
 pk = {"town": 0, "ext": 1, "mun": 2, "sub": 3}
+if MODE == "names":
+    pk = {"town": 0, "mun": 2, "sub": 3, "ext": 4}
+
+
+def style(p):
+    st = dict(STY[p["kind"]])
+    if MODE == "names" and p["kind"] != "ext":
+        if p["nc"]:
+            st["color"] = NAME_COL[p["nc"]]
+            if p["kind"] == "mun": st.update(fontsize=8.2, fontweight="bold")
+            if p["kind"] == "sub": st.update(fontsize=6.8)
+        else:
+            st["color"] = "#8f897e"
+            if p["kind"] == "mun": st.update(fontsize=6.6)
+            if p["kind"] == "sub": st.update(fontsize=5.4)
+    return st
 placed = 0
 seen = []
-for p in sorted(places, key=lambda p: (pk[p["kind"]], -p["pop"])):
+for p in sorted(places, key=lambda p: (0 if p.get("nc") else 1, pk[p["kind"]], -p["pop"])) if MODE == "names" else sorted(places, key=lambda p: (pk[p["kind"]], -p["pop"])):
     if any(nm == p["name"] and abs(e - p["e"]) + abs(n - p["n"]) < 3000 for nm, e, n in seen):
         continue
     seen.append((p["name"], p["e"], p["n"]))
     px, py = disp(p["e"], p["n"])
     if not (ax.bbox.x0 + 20 < px < ax.bbox.x1 - 20 and ax.bbox.y0 + 10 < py < ax.bbox.y1 - 10):
         continue
-    t = ax.text(p["e"], p["n"], p["name"], zorder=40, **STY[p["kind"]])
+    t = ax.text(p["e"], p["n"], p["name"], zorder=40, **style(p))
     ok = False
     for ha, va, dx, dy in [("left", "center", 4, 0), ("right", "center", -4, 0), ("center", "bottom", 0, 3.5),
-                           ("center", "top", 0, -3.5), ("left", "bottom", 3, 2), ("right", "top", -3, -2)]:
+                           ("center", "top", 0, -3.5), ("left", "bottom", 3, 2), ("right", "top", -3, -2),
+                           ("left", "top", 3, -2), ("right", "bottom", -3, 2), ("left", "center", 7, 0), ("right", "center", -7, 0)]:
         t.set_ha(ha); t.set_va(va)
         t.set_position((p["e"], p["n"])); t.set_transform(ax.transData + matplotlib.transforms.ScaledTranslation(dx / 72, dy / 72, fig.dpi_scale_trans))
         bb = t.get_window_extent(R).extents
         bb = (bb[0] - 1.5, bb[1] - 1, bb[2] + 1.5, bb[3] + 1)
         if free(bb) and ax.bbox.x0 < bb[0] and bb[2] < ax.bbox.x1:
             ok = True; break
-    if not ok and p["kind"] in ("town",):
+    if not ok and (p["kind"] == "town" or (p.get("nc") and p["kind"] == "mun")):
+        t.set_ha("left"); t.set_va("center")     # keep every town and every matched municipality
+        t.set_transform(ax.transData + matplotlib.transforms.ScaledTranslation(4 / 72, 0, fig.dpi_scale_trans))
+        bb = t.get_window_extent(R).extents
         ok = True
     if ok:
         taken.append(bb)
         t.set_path_effects([matplotlib.patheffects.withStroke(linewidth=2.2 if p["kind"] != "sub" else 1.6, foreground=PAPER, alpha=0.85)])
-        ax.plot(p["e"], p["n"], "o", ms=DOT[p["kind"]], mfc=INK if p["kind"] != "sub" else MUTE, mec=PAPER, mew=0.6, zorder=39)
+        if MODE == "names" and p.get("nc"):
+            ax.plot(p["e"], p["n"], "o", ms=DOT[p["kind"]] + 1.6, mfc=NAME_COL[p["nc"]], mec=PAPER, mew=0.7, zorder=39)
+        else:
+            ax.plot(p["e"], p["n"], "o", ms=DOT[p["kind"]], mfc=INK if p["kind"] != "sub" else MUTE, mec=PAPER, mew=0.6, zorder=39)
+        p["placed"] = True
         taken.append((px - 3, py - 3, px + 3, py + 3)); placed += 1
     else:
         t.remove()
@@ -345,6 +433,57 @@ ax.text(sx + 600, sy + 4000, "N", ha="center", va="bottom", fontsize=10, family=
 
 # ---------------- legend band
 yb = 1 - (top + map_h) / H_IN
+if MODE == "names":
+    N = NAMES_TXT
+    fig.text(mx / W_IN, yb - 0.42 / H_IN, N["title"], fontsize=31, family=SERIF, color=INK, va="top")
+    fig.text(mx / W_IN, yb - 1.0 / H_IN, N["sub"], fontsize=12.5, family=SERIF, style="italic", color=MUTE, va="top")
+    y0 = yb - 1.45 / H_IN
+    print("legend band height (in):", round(yb * H_IN, 2))
+    counts = {k: len({p["name"] for p in places if p.get("nc") == k and p.get("placed")}) for k in NAME_ORDER}
+    fig.text(mx / W_IN, y0, N["head"].upper(), fontsize=7.6, family=SANS, fontweight="semibold", color=INK, va="top")
+    cols = [NAME_ORDER[:4], NAME_ORDER[4:]]
+    for ci, ks in enumerate(cols):
+        yy = y0 - 0.24 / H_IN
+        x = mx + ci * 4.35
+        for k in ks:
+            fig.add_artist(Line2D([(x + 0.1) / W_IN], [yy - 0.075 / H_IN], marker="o", ms=6, ls="", mfc=NAME_COL[k],
+                                  mec=PAPER, mew=0.7, transform=fig.transFigure))
+            fig.text((x + 0.3) / W_IN, yy, N["cls"][k][0], fontsize=9.4, family=SERIF, fontweight="bold",
+                     color=NAME_COL[k], va="top")
+            fig.text((x + 3.95) / W_IN, yy, str(counts[k]), fontsize=8.6, family=SANS, color=MUTE, va="top", ha="right")
+            fig.text((x + 0.3) / W_IN, yy - 0.19 / H_IN, N["cls"][k][1], fontsize=7.4, family=SANS, color=INK, va="top")
+            yy -= 0.4 / H_IN
+    # quiet example of an unmatched name
+    fig.add_artist(Line2D([(mx + 4.35 + 0.1) / W_IN], [yy - 0.075 / H_IN], marker="o", ms=3.5, ls="", mfc=MUTE,
+                          mec=PAPER, mew=0.6, transform=fig.transFigure))
+    fig.text((mx + 4.35 + 0.3) / W_IN, yy, N["cls"]["none"][0], fontsize=8.6, family=SERIF, color="#8f897e", va="top")
+    y_other = yy
+    # finds key
+    xf = mx + 8.75
+    fig.text(xf / W_IN, y0, N["finds"].upper(), fontsize=7.6, family=SANS, fontweight="semibold", color=INK, va="top")
+    yy = y0 - 0.24 / H_IN
+    reps = [("fort", "hill"), ("fort", "refuge"), ("settle", "settle"), ("burial", "mound"), ("sacred", "temple"),
+            ("econ", "industry"), ("other", "other")]
+    for g, key in reps:
+        c = next(c for c in CLASSES if c[0] == key)
+        col = "#2a2723" if g == "fort" else "#6d665c"
+        fig.add_artist(Line2D([(xf + 0.1) / W_IN], [yy - 0.07 / H_IN], marker=c[3], ms=np.sqrt(c[4] * 0.8) * 1.05, ls="",
+                              mfc=col if c[5] else PAPER, mec=PAPER if c[5] else col, mew=0.6 if c[5] else 1.1,
+                              transform=fig.transFigure))
+        lab = TXT["classes"][key] if g == "fort" else N["fgroups"][g]
+        n_ = len(finds[key]) if g == "fort" else sum(len(finds[c_[0]]) for c_ in CLASSES if c_[2] == g)
+        fig.text((xf + 0.3) / W_IN, yy, lab, fontsize=8.2, family=SANS, color=INK, va="top")
+        fig.text((xf + 3.35) / W_IN, yy, str(n_), fontsize=8.2, family=SANS, color=MUTE, va="top", ha="right")
+        yy -= 0.205 / H_IN
+    fig.text((mx + 4.35) / W_IN, y_other - 0.3 / H_IN, N["caveat"], fontsize=6.6, family=SANS, style="italic",
+             color=MUTE, va="top", linespacing=1.35)
+    fig.text((mx + 12.4) / W_IN, y0, N["extra"] + TXT["cred"], fontsize=6.2, family=SANS, color=MUTE, va="top",
+             linespacing=1.35)
+    for f_ in (OUT / (N["file"] + ".pdf"), OUT / (N["file"] + ".png")):
+        fig.savefig(f_, facecolor=PAPER, **({"dpi": 200} if f_.suffix == ".png" else {}))
+    missed = sorted({p["name"] for p in places if p.get("nc")} - {p["name"] for p in places if p.get("placed")})
+    print("written", OUT, "| matched names not placed:", len(missed), missed[:20])
+    sys.exit(0)
 fig.text(mx / W_IN, yb - 0.55 / H_IN, TXT["title"], fontsize=31, family=SERIF,
          color=INK, va="top")
 fig.text(mx / W_IN, yb - 1.17 / H_IN,
